@@ -1,0 +1,91 @@
+name: Set up the Lua tools
+description: Installs Luacheck through LuaRocks with a cache, and a Lua interpreter when one is asked for.
+
+inputs:
+  luacheck:
+    description: Install Luacheck. true or false.
+    required: false
+    default: "true"
+  luacheck-version:
+    description: The exact Luacheck version to install, such as 1.2.0.
+    required: false
+    default: "1.2.0"
+  lua-version:
+    description: A Lua interpreter to install as lua<version>, one of 5.1, 5.2, 5.3 or 5.4. Empty installs none beyond what Luacheck needs.
+    required: false
+    default: ""
+
+outputs:
+  luacheck-cache-hit:
+    description: true when Luacheck came from the cache.
+    value: ${{ steps.cache.outputs.cache-hit }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check the inputs
+      shell: bash
+      env:
+        LUACHECK: ${{ inputs.luacheck }}
+        LUACHECK_VERSION: ${{ inputs.luacheck-version }}
+        LUA_VERSION: ${{ inputs.lua-version }}
+      run: |
+        case "$LUACHECK" in
+          true | false) ;;
+          *)
+            echo "::error::luacheck must be true or false, and it is '$LUACHECK'."
+            exit 1
+            ;;
+        esac
+        if [ "$LUACHECK" = "true" ] && ! [[ "$LUACHECK_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::luacheck-version must be an exact version such as 1.2.0, and it is '$LUACHECK_VERSION'."
+          exit 1
+        fi
+        case "$LUA_VERSION" in
+          "" | 5.1 | 5.2 | 5.3 | 5.4) ;;
+          *)
+            echo "::error::lua-version must be empty or one of 5.1, 5.2, 5.3 and 5.4, and it is '$LUA_VERSION'."
+            exit 1
+            ;;
+        esac
+
+    - name: Restore the cached Luacheck install
+      id: cache
+      if: inputs.luacheck == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.luarocks
+        key: ${{ runner.os }}-${{ runner.arch }}-luarocks-luacheck-${{ inputs.luacheck-version }}
+
+    - name: Install the Lua tools
+      shell: bash
+      env:
+        LUACHECK: ${{ inputs.luacheck }}
+        LUACHECK_VERSION: ${{ inputs.luacheck-version }}
+        LUA_VERSION: ${{ inputs.lua-version }}
+        CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+      run: |
+        packages=()
+        if [ "$LUACHECK" = "true" ]; then
+          packages+=(lua5.1)
+          if [ "$CACHE_HIT" != "true" ]; then
+            packages+=(luarocks liblua5.1-0-dev)
+          fi
+        fi
+        if [ -n "$LUA_VERSION" ]; then
+          packages+=("lua$LUA_VERSION")
+        fi
+        if [ "${#packages[@]}" -gt 0 ]; then
+          sudo apt-get update
+          sudo apt-get install --yes "${packages[@]}"
+        fi
+        if [ "$LUACHECK" = "true" ]; then
+          if [ "$CACHE_HIT" != "true" ]; then
+            luarocks --lua-version=5.1 install --local luacheck "$LUACHECK_VERSION"
+          fi
+          echo "$HOME/.luarocks/bin" >> "$GITHUB_PATH"
+          "$HOME/.luarocks/bin/luacheck" --version
+        fi
+        if [ -n "$LUA_VERSION" ]; then
+          "lua$LUA_VERSION" -v
+        fi

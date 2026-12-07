@@ -1,0 +1,67 @@
+name: Tests
+
+on:
+  workflow_call:
+    inputs:
+      command:
+        description: The command that runs the tests, run with bash in the calling repository's root.
+        type: string
+        default: npm test
+      node-version-file:
+        description: The calling repository's Node version file.
+        type: string
+        default: .nvmrc
+      install:
+        description: Install the npm dependencies with npm ci first.
+        type: boolean
+        default: true
+      lua-version:
+        description: A Lua interpreter to install as lua<version>, one of 5.1, 5.2, 5.3 or 5.4. Empty installs none.
+        type: string
+        default: ""
+
+permissions: {}
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out the calling repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: caller
+          persist-credentials: false
+
+      - name: Check out the components at the called commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: ci
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: ./ci/actions/setup-node
+        with:
+          working-directory: caller
+          node-version-file: ${{ inputs.node-version-file }}
+          install: ${{ inputs.install }}
+          cache: ${{ inputs.install }}
+
+      - name: Set up Lua
+        if: inputs.lua-version != ''
+        uses: ./ci/actions/setup-lua-tools
+        with:
+          luacheck: "false"
+          lua-version: ${{ inputs.lua-version }}
+
+      - name: Run the tests
+        working-directory: caller
+        env:
+          COMMAND: ${{ inputs.command }}
+        run: bash -eo pipefail -c "$COMMAND"

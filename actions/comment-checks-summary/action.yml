@@ -1,0 +1,89 @@
+name: Comment a checks summary on a pull request
+description: Posts a summary file as a pull request comment, updating the comment carrying the same marker if one is already there.
+
+inputs:
+  marker:
+    description: An HTML comment identifying this summary, so a job updates its own comment and never another job's.
+    required: true
+  summary-file:
+    description: The Markdown file to post.
+    required: true
+  label:
+    description: How this set of checks is named in warnings, such as Lua.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Comment the summary
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+      env:
+        COMMENT_MARKER: ${{ inputs.marker }}
+        SUMMARY_FILE: ${{ inputs.summary-file }}
+        CHECKS_LABEL: ${{ inputs.label }}
+      with:
+        script: |
+          const fs = require("fs");
+          const marker = process.env.COMMENT_MARKER;
+          const label = process.env.CHECKS_LABEL;
+          const issue_number = context.payload.pull_request?.number;
+
+          if (issue_number === undefined) {
+            core.warning(`There is no pull request to comment the ${label} checks summary on.`);
+            return;
+          }
+
+          let body;
+          try {
+            body = fs.readFileSync(process.env.SUMMARY_FILE, "utf8");
+          } catch (error) {
+            core.warning(`Could not read the ${label} checks summary file: ${error.message}`);
+            return;
+          }
+          if (!body.includes(marker)) {
+            body = `${marker}\n${body}`;
+          }
+
+          const { owner, repo } = context.repo;
+
+          let existingCommentId = null;
+          try {
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+            });
+            const existing = comments.find((comment) => comment.body && comment.body.includes(marker));
+            if (existing) {
+              existingCommentId = existing.id;
+            }
+          } catch (error) {
+            core.warning(`Could not list the pull request's comments: ${error.message}`);
+          }
+
+          if (existingCommentId !== null) {
+            try {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existingCommentId,
+                body,
+              });
+              return;
+            } catch (error) {
+              core.warning(
+                `Could not update the ${label} checks comment: ${error.message}. Posting a new one instead.`
+              );
+            }
+          }
+
+          try {
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number,
+              body,
+            });
+          } catch (error) {
+            core.warning(`Could not post the ${label} checks comment: ${error.message}`);
+          }

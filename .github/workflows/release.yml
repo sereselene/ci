@@ -1,0 +1,224 @@
+name: Release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The release tag. Empty means the tag the workflow runs for.
+        type: string
+        default: ""
+      assets:
+        description: The files to attach, one path per line, relative to the calling repository's root. ${RELEASE_TAG} and ${RELEASE_VERSION} are filled in.
+        type: string
+        required: true
+      validate-command:
+        description: A command that checks the tag before anything is built. Empty skips it.
+        type: string
+        default: ""
+      build-command:
+        description: The command that builds the assets. Empty skips it.
+        type: string
+        default: ""
+      notes-command:
+        description: A command whose output is the release notes. Empty gives the release no notes.
+        type: string
+        default: ""
+      test-zips:
+        description: Read back every zip among the assets before anything is published.
+        type: boolean
+        default: true
+      draft:
+        description: Create the release as a draft.
+        type: boolean
+        default: true
+      prerelease-when:
+        description: Version patterns, separated by spaces, that mark the release as a prerelease, such as 0.*. Empty marks none.
+        type: string
+        default: ""
+      full-history:
+        description: Fetch the calling repository's whole history and every tag before the commands run.
+        type: boolean
+        default: false
+      node-version-file:
+        description: The calling repository's Node version file.
+        type: string
+        default: .nvmrc
+      install:
+        description: Install the npm dependencies with npm ci first.
+        type: boolean
+        default: true
+    outputs:
+      tag:
+        description: The release tag.
+        value: ${{ jobs.build.outputs.tag }}
+      version:
+        description: The version in the tag, without its v.
+        value: ${{ jobs.build.outputs.version }}
+      prerelease:
+        description: true when the release is marked as a prerelease.
+        value: ${{ jobs.build.outputs.prerelease }}
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+      artifact: ${{ steps.artifact.outputs.name }}
+
+    steps:
+      - name: Check out the calling repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: caller
+          persist-credentials: false
+
+      - name: Check out the components at the called commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: ci
+          persist-credentials: false
+
+      - name: Fetch the calling repository's full history and tags
+        if: inputs.full-history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: caller
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: ./ci/actions/setup-node
+        with:
+          working-directory: caller
+          node-version-file: ${{ inputs.node-version-file }}
+          install: ${{ inputs.install }}
+          cache: ${{ inputs.install }}
+
+      - name: Work out the release
+        id: plan
+        env:
+          RELEASE_TAG: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
+          PRERELEASE_WHEN: ${{ inputs.prerelease-when }}
+        run: node ci/scripts/release-plan.mjs
+
+      - name: Check the release tag
+        if: inputs.validate-command != ''
+        working-directory: caller
+        env:
+          COMMAND: ${{ inputs.validate-command }}
+          RELEASE_TAG: ${{ steps.plan.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.plan.outputs.version }}
+        run: bash -eo pipefail -c "$COMMAND"
+
+      - name: Build the release files
+        if: inputs.build-command != ''
+        working-directory: caller
+        env:
+          COMMAND: ${{ inputs.build-command }}
+          RELEASE_TAG: ${{ steps.plan.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.plan.outputs.version }}
+        run: bash -eo pipefail -c "$COMMAND"
+
+      - name: Collect the release files
+        id: files
+        working-directory: caller
+        env:
+          ASSETS: ${{ inputs.assets }}
+          RELEASE_TAG: ${{ steps.plan.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.plan.outputs.version }}
+        run: node ../ci/scripts/release-files.mjs --stage "$RUNNER_TEMP/release-files/assets"
+
+      - name: Test the zips
+        if: inputs.test-zips && steps.files.outputs.zips != ''
+        uses: ./ci/actions/test-zips
+        with:
+          files: ${{ steps.files.outputs.zips }}
+
+      - name: Write the release notes
+        working-directory: caller
+        env:
+          COMMAND: ${{ inputs.notes-command }}
+          RELEASE_TAG: ${{ steps.plan.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          notes="$RUNNER_TEMP/release-files/notes.md"
+          if [ -z "$COMMAND" ]; then
+            : > "$notes"
+          else
+            bash -eo pipefail -c "$COMMAND" > "$notes"
+          fi
+          cat "$notes"
+
+      - name: Name the release files for the Publish job
+        id: artifact
+        run: echo "name=release-files-$(cat /proc/sys/kernel/random/uuid)" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the release files for the Publish job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: ${{ runner.temp }}/release-files
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out the calling repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: caller
+          persist-credentials: false
+
+      - name: Check out the components at the called commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: ci
+          persist-credentials: false
+
+      - name: Download the release files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: ${{ runner.temp }}/release-files
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.build.outputs.tag }}
+          DRAFT: ${{ inputs.draft }}
+          PRERELEASE: ${{ needs.build.outputs.prerelease }}
+        run: |
+          shopt -s nullglob
+          assets=("$RUNNER_TEMP"/release-files/assets/*)
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "::error::There are no release files to attach."
+            exit 1
+          fi
+          options=(--verify-tag --title "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/release-files/notes.md")
+          if [ "$DRAFT" = "true" ]; then
+            options+=(--draft)
+          fi
+          if [ "$PRERELEASE" = "true" ]; then
+            options+=(--prerelease)
+          fi
+          gh release create "$RELEASE_TAG" "${assets[@]}" "${options[@]}"

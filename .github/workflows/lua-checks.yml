@@ -1,0 +1,249 @@
+name: Lua checks
+
+on:
+  workflow_call:
+    inputs:
+      stylua:
+        description: Check formatting with StyLua.
+        type: boolean
+        default: true
+      luacheck:
+        description: Lint with Luacheck.
+        type: boolean
+        default: true
+      stylua-paths:
+        description: The files and folders StyLua checks, separated by spaces, relative to the calling repository's root.
+        type: string
+        default: .
+      luacheck-paths:
+        description: The files and folders Luacheck checks, separated by spaces, relative to the calling repository's root.
+        type: string
+        default: .
+      stylua-config:
+        description: The StyLua config file.
+        type: string
+        default: stylua.toml
+      luacheck-config:
+        description: The Luacheck config file.
+        type: string
+        default: .luacheckrc
+      stylua-version:
+        description: An exact StyLua version to install. Empty uses the exact @johnnymorganz/stylua-bin version in the calling repository's package.json, installed with npm ci.
+        type: string
+        default: ""
+      luacheck-version:
+        description: The exact Luacheck version to install.
+        type: string
+        default: "1.2.0"
+      node-version-file:
+        description: The calling repository's Node version file.
+        type: string
+        default: .nvmrc
+      comment:
+        description: Comment the summary on the pull request, updating the same comment on each run.
+        type: boolean
+        default: true
+      fail-on-problems:
+        description: Fail the Check job when StyLua or Luacheck fails.
+        type: boolean
+        default: true
+    outputs:
+      stylua:
+        description: success, failure or skipped.
+        value: ${{ jobs.check.outputs.stylua }}
+      luacheck:
+        description: success, failure or skipped.
+        value: ${{ jobs.check.outputs.luacheck }}
+
+permissions: {}
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      stylua: ${{ steps.stylua.outcome }}
+      luacheck: ${{ steps.luacheck.outcome }}
+      artifact: ${{ steps.artifact.outputs.name }}
+
+    steps:
+      - name: Check out the calling repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: caller
+          persist-credentials: false
+
+      - name: Check out the components at the called commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: ci
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: ./ci/actions/setup-node
+        with:
+          working-directory: caller
+          node-version-file: ${{ inputs.node-version-file }}
+          install: ${{ inputs.stylua && inputs.stylua-version == '' }}
+          cache: ${{ inputs.stylua && inputs.stylua-version == '' }}
+
+      - name: Set up StyLua
+        id: stylua-tool
+        if: inputs.stylua
+        env:
+          STYLUA_VERSION: ${{ inputs.stylua-version }}
+        run: |
+          if [ -z "$STYLUA_VERSION" ]; then
+            version="$(node ci/scripts/package-version.mjs caller/package.json @johnnymorganz/stylua-bin)"
+            bin="$GITHUB_WORKSPACE/caller/node_modules/.bin/stylua"
+            echo "StyLua $version comes from the calling repository's package-lock.json."
+          else
+            if ! [[ "$STYLUA_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::stylua-version must be an exact version such as 2.5.2, and it is '$STYLUA_VERSION'."
+              exit 1
+            fi
+            npm install --no-save --no-package-lock --ignore-scripts --prefix "$RUNNER_TEMP/stylua" "@johnnymorganz/stylua-bin@$STYLUA_VERSION"
+            bin="$RUNNER_TEMP/stylua/node_modules/.bin/stylua"
+            echo "StyLua $STYLUA_VERSION comes from the stylua-version input."
+          fi
+          "$bin" --version
+          echo "bin=$bin" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Luacheck
+        if: inputs.luacheck
+        uses: ./ci/actions/setup-lua-tools
+        with:
+          luacheck-version: ${{ inputs.luacheck-version }}
+
+      - name: Check Lua formatting with StyLua
+        id: stylua
+        if: inputs.stylua
+        continue-on-error: true
+        working-directory: caller
+        env:
+          STYLUA: ${{ steps.stylua-tool.outputs.bin }}
+          STYLUA_CONFIG: ${{ inputs.stylua-config }}
+          STYLUA_PATHS: ${{ inputs.stylua-paths }}
+        run: |
+          read -r -a paths <<< "$STYLUA_PATHS"
+          if [ "${#paths[@]}" -eq 0 ]; then
+            echo "::error::stylua-paths names nothing to check."
+            exit 2
+          fi
+          status=0
+          "$STYLUA" --config-path "$STYLUA_CONFIG" --check -- "${paths[@]}" > "$RUNNER_TEMP/stylua-output.txt" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/stylua-output.txt"
+          exit "$status"
+
+      - name: Lint with Luacheck
+        id: luacheck
+        if: inputs.luacheck
+        continue-on-error: true
+        working-directory: caller
+        env:
+          LUACHECK_CONFIG: ${{ inputs.luacheck-config }}
+          LUACHECK_PATHS: ${{ inputs.luacheck-paths }}
+        run: |
+          read -r -a paths <<< "$LUACHECK_PATHS"
+          if [ "${#paths[@]}" -eq 0 ]; then
+            echo "::error::luacheck-paths names nothing to check."
+            exit 2
+          fi
+          for path in "${paths[@]}"; do
+            case "$path" in
+              -*)
+                echo "::error::luacheck-paths must name files and folders, and '$path' reads as an option."
+                exit 2
+                ;;
+            esac
+          done
+          status=0
+          luacheck --no-color --config "$LUACHECK_CONFIG" "${paths[@]}" > "$RUNNER_TEMP/luacheck-output.txt" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/luacheck-output.txt"
+          exit "$status"
+
+      - name: Write the summary
+        if: always()
+        env:
+          STYLUA_ENABLED: ${{ inputs.stylua }}
+          STYLUA_OUTCOME: ${{ steps.stylua.outcome }}
+          STYLUA_CONFIG: ${{ inputs.stylua-config }}
+          STYLUA_PATHS: ${{ inputs.stylua-paths }}
+          LUACHECK_ENABLED: ${{ inputs.luacheck }}
+          LUACHECK_OUTCOME: ${{ steps.luacheck.outcome }}
+          LUACHECK_CONFIG: ${{ inputs.luacheck-config }}
+          LUACHECK_PATHS: ${{ inputs.luacheck-paths }}
+        run: |
+          export STYLUA_OUTPUT="$RUNNER_TEMP/stylua-output.txt"
+          export LUACHECK_OUTPUT="$RUNNER_TEMP/luacheck-output.txt"
+          node ci/scripts/lua-checks-summary.mjs "$RUNNER_TEMP/lua-checks-summary.md"
+          cat "$RUNNER_TEMP/lua-checks-summary.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Name the summary for the Comment job
+        id: artifact
+        if: always() && inputs.comment && github.event_name == 'pull_request'
+        run: echo "name=lua-checks-summary-$(cat /proc/sys/kernel/random/uuid)" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the summary for the Comment job
+        if: always() && steps.artifact.outputs.name != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: ${{ runner.temp }}/lua-checks-summary.md
+          retention-days: 1
+          if-no-files-found: warn
+
+      - name: Fail if a Lua check failed
+        if: inputs.fail-on-problems
+        env:
+          STYLUA_OUTCOME: ${{ steps.stylua.outcome }}
+          LUACHECK_OUTCOME: ${{ steps.luacheck.outcome }}
+        run: |
+          if [ "$STYLUA_OUTCOME" = "failure" ] || [ "$LUACHECK_OUTCOME" = "failure" ]; then
+            echo "::error::A Lua check failed. The step summary lists what to fix."
+            exit 1
+          fi
+
+  comment:
+    name: Comment
+    needs: check
+    if: always() && inputs.comment && github.event_name == 'pull_request' && needs.check.outputs.artifact != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Check out the calling repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: caller
+          persist-credentials: false
+
+      - name: Check out the components at the called commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: ci
+          persist-credentials: false
+
+      - name: Download the summary
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ needs.check.outputs.artifact }}
+          path: ${{ runner.temp }}/lua-checks-summary
+
+      - name: Comment the summary on the pull request
+        uses: ./ci/actions/comment-checks-summary
+        with:
+          marker: "<!-- lua-checks-summary -->"
+          summary-file: ${{ runner.temp }}/lua-checks-summary/lua-checks-summary.md
+          label: Lua

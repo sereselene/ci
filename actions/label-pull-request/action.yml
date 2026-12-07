@@ -1,0 +1,38 @@
+name: Label a pull request
+description: Adds one label to the pull request the workflow runs for, warning rather than failing when it cannot.
+
+inputs:
+  label:
+    description: 'The label to add, such as "type: feat". It must already exist in the repository.'
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Add the label
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+      env:
+        LABEL: ${{ inputs.label }}
+      with:
+        script: |
+          const label = process.env.LABEL;
+          const issue_number = context.payload.pull_request?.number;
+
+          if (issue_number === undefined) {
+            core.warning(`There is no pull request to label with "${label}".`);
+            return;
+          }
+
+          try {
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number,
+              labels: [label],
+            });
+          } catch (error) {
+            core.warning(
+              `Could not add the label "${label}": ${error.message}. ` +
+              "Create the label in the repository first if it does not exist yet."
+            );
+          }

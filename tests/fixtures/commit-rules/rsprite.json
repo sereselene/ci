@@ -1,0 +1,61 @@
+{
+    "types": [
+        "feat",
+        "fix",
+        "chore",
+        "docs",
+        "refactor",
+        "perf",
+        "test",
+        "ci",
+        "build",
+        "style",
+        "init"
+    ],
+    "scopes": [
+        "core",
+        "catalogue",
+        "finder",
+        "tooling",
+        "docs",
+        "repo",
+        "ci"
+    ],
+    "vagueWords": [
+        "stuff",
+        "wip",
+        "misc",
+        "things",
+        "fix",
+        "update",
+        "changes",
+        "tweak"
+    ],
+    "minimumDescriptionLength": 10,
+    "scopeRestatementAllowance": 20,
+    "issueWords": [
+        "issue",
+        "closes",
+        "fixes",
+        "resolves",
+        "refs",
+        "references",
+        "relates"
+    ],
+    "issueWordsCountInBody": true,
+    "titleMaximumLength": 100,
+    "titleMinimumLength": 5,
+    "bodyMinimumLength": 20,
+    "forbiddenTitleWords": [
+        "WIP"
+    ],
+    "trailingPunctuation": "?:!.,;",
+    "skippedTitleStarts": [
+        "Merge",
+        "fixup!",
+        "amend!",
+        "squash!",
+        "Revert"
+    ],
+    "commentCharacter": "#"
+}

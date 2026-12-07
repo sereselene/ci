@@ -1,0 +1,53 @@
+name: Set up Node
+description: Sets up Node from a version file and, when asked, installs the npm dependencies with npm ci.
+
+inputs:
+  node-version-file:
+    description: The file naming the Node version, relative to working-directory.
+    required: false
+    default: .nvmrc
+  working-directory:
+    description: The folder holding the version file, package.json and package-lock.json, relative to the workspace.
+    required: false
+    default: .
+  install:
+    description: Run npm ci --ignore-scripts in working-directory. true or false.
+    required: false
+    default: "true"
+  cache:
+    description: Cache npm downloads, keyed on working-directory's package-lock.json. true or false.
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Check the inputs
+      shell: bash
+      env:
+        INSTALL: ${{ inputs.install }}
+        CACHE: ${{ inputs.cache }}
+      run: |
+        for value in "$INSTALL" "$CACHE"; do
+          case "$value" in
+            true | false) ;;
+            *)
+              echo "::error::install and cache must each be true or false, and one of them is '$value'."
+              exit 1
+              ;;
+          esac
+        done
+
+    - name: Set up Node
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      with:
+        node-version-file: ${{ inputs.working-directory }}/${{ inputs.node-version-file }}
+        cache: ${{ inputs.cache == 'true' && 'npm' || '' }}
+        cache-dependency-path: ${{ inputs.cache == 'true' && format('{0}/package-lock.json', inputs.working-directory) || '' }}
+        package-manager-cache: false
+
+    - name: Install the npm dependencies
+      if: inputs.install == 'true'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: npm ci --ignore-scripts

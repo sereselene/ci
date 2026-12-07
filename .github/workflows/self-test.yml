@@ -1,0 +1,131 @@
+name: Self test
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: self-test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  title-passing:
+    name: PR title that passes
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/pr-title.yml
+    with:
+      rules-file: tests/fixtures/self-test/commit-message-rules.json
+      title: "feat(widgets): add a colour picker to the settings page"
+      label: false
+      fail-on-problems: false
+
+  title-failing:
+    name: PR title that fails
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/pr-title.yml
+    with:
+      rules-file: tests/fixtures/self-test/commit-message-rules.json
+      title: "Update stuff"
+      label: false
+      fail-on-problems: false
+
+  lua-clean:
+    name: Lua checks on clean files
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/lua-checks.yml
+    with:
+      stylua-paths: tests/fixtures/lua/clean
+      luacheck-paths: tests/fixtures/lua/clean
+      stylua-config: tests/fixtures/lua/stylua.toml
+      luacheck-config: tests/fixtures/lua/.luacheckrc
+      stylua-version: "2.5.2"
+      comment: false
+      fail-on-problems: false
+
+  lua-faulty:
+    name: Lua checks on faulty files
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/lua-checks.yml
+    with:
+      stylua-paths: tests/fixtures/lua/faulty
+      luacheck-paths: tests/fixtures/lua/faulty
+      stylua-config: tests/fixtures/lua/stylua.toml
+      luacheck-config: tests/fixtures/lua/.luacheckrc
+      stylua-version: "2.5.2"
+      comment: false
+      fail-on-problems: false
+
+  tests:
+    name: Tests
+    permissions:
+      contents: read
+    uses: ./.github/workflows/tests.yml
+    with:
+      install: false
+
+  generated:
+    name: Generated files
+    permissions:
+      contents: read
+    uses: ./.github/workflows/generated-check.yml
+    with:
+      command: node tests/fixtures/generated/generate.mjs
+      diff-paths: tests/fixtures/generated/output
+      install: false
+
+  assertions:
+    name: Assertions
+    needs:
+      - title-passing
+      - title-failing
+      - lua-clean
+      - lua-faulty
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+
+    steps:
+      - name: Check each component gave what its fixture should
+        env:
+          TITLE_PASSING_PASSED: ${{ needs.title-passing.outputs.passed }}
+          TITLE_PASSING_TYPE: ${{ needs.title-passing.outputs.type }}
+          TITLE_FAILING_PASSED: ${{ needs.title-failing.outputs.passed }}
+          TITLE_FAILING_TYPE: ${{ needs.title-failing.outputs.type }}
+          LUA_CLEAN_STYLUA: ${{ needs.lua-clean.outputs.stylua }}
+          LUA_CLEAN_LUACHECK: ${{ needs.lua-clean.outputs.luacheck }}
+          LUA_FAULTY_STYLUA: ${{ needs.lua-faulty.outputs.stylua }}
+          LUA_FAULTY_LUACHECK: ${{ needs.lua-faulty.outputs.luacheck }}
+        run: |
+          problems=0
+          expect() {
+            if [ "$2" = "$3" ]; then
+              echo "$1 is '$2', as expected."
+            else
+              echo "::error::$1 is '$2', and the fixture should give '$3'."
+              problems=$((problems + 1))
+            fi
+          }
+          expect "The passing title's result" "$TITLE_PASSING_PASSED" "true"
+          expect "The passing title's type" "$TITLE_PASSING_TYPE" "feat"
+          expect "The failing title's result" "$TITLE_FAILING_PASSED" "false"
+          expect "The failing title's type" "$TITLE_FAILING_TYPE" ""
+          expect "StyLua on the clean files" "$LUA_CLEAN_STYLUA" "success"
+          expect "Luacheck on the clean files" "$LUA_CLEAN_LUACHECK" "success"
+          expect "StyLua on the faulty files" "$LUA_FAULTY_STYLUA" "failure"
+          expect "Luacheck on the faulty files" "$LUA_FAULTY_LUACHECK" "failure"
+          if [ "$problems" -gt 0 ]; then
+            exit 1
+          fi

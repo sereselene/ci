@@ -1,0 +1,23 @@
+name: Pull request
+
+on:
+  pull_request:
+    types:
+      - opened
+      - edited
+      - synchronize
+      - reopened
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  title:
+    name: Validate PR title format
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/pr-title.yml

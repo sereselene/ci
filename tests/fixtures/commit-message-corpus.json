@@ -1,0 +1,1395 @@
+[
+    {
+        "label": "report section 5 title",
+        "message": "ci(repo): run only the selftests a pull request touches, in parallel, with a full tests label\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "report section 4 title",
+        "message": "fix(repo): pass npm test arguments to the runner so CI runs only the selftests it needs\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "report section 3 title",
+        "message": "docs(repo): bring the release and commit docs up to date with the tooling\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "report section 2 title",
+        "message": "ci(repo): drop title emojis and scope CI jobs to what a pull request touches\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "report section 1 title, which still had an emoji",
+        "message": "fix(repo): \ud83d\udc1b harden release and commit tooling so no check can pass silently\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'fix(repo): harden release and commit tooling so no check can pass silently'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "release commit title from the docs",
+        "message": "chore(form-field-checker): release 1.1.0\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "section 2 sample, valid with no emoji",
+        "message": "fix(repo): harden release and commit tooling so no check passes silently\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "section 2 sample, valid with an issue",
+        "message": "feat(garden-helper): add growth stage warnings #12\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "type feat, scope status-badge-indicator",
+        "message": "feat(status-badge-indicator): show the level beside each name\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "type fix, scope themebuilder",
+        "message": "fix(themebuilder): keep the picked colour after a reload\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "type chore, scope batch-processing-helper",
+        "message": "chore(batch-processing-helper): release 0.4.1\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "type docs, scope budget-calculator",
+        "message": "docs(budget-calculator): explain the cheapest method mode\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "type refactor, scope panelkit",
+        "message": "refactor(panelkit): split the window helpers into modules\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "type perf, scope frontend",
+        "message": "perf(frontend): load the roadmap board images lazily\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "type test, scope readme",
+        "message": "test(readme): check every link in the plugin list resolves\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Message mentions an issue-related word but is missing a trailing '#N' issue reference"
+                }
+            ]
+        },
+        "expected": {
+            "passes": true,
+            "problems": []
+        },
+        "reason": "Changed because the issue word rule was loosened: only the word issue in the title needs a trailing #N now."
+    },
+    {
+        "label": "type ci, scope shared",
+        "message": "ci(shared): run the guarded selftests on every push\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "type build, scope ci",
+        "message": "build(ci): cache the npm folder between workflow runs\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "type style, scope form-field-checker",
+        "message": "style(form-field-checker): align the settings rows\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "type init, scope repo",
+        "message": "init(repo): start the plugin collection with a readme\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "unknown type",
+        "message": "feature(repo): harden release and commit tooling\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Title must match 'type(scope): description [#N]' using an allowed type and an allowed scope. Got: 'feature(repo): harden release and commit tooling'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "unknown scope",
+        "message": "fix(tooling): harden release and commit tooling\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Title must match 'type(scope): description [#N]' using an allowed type and an allowed scope. Got: 'fix(tooling): harden release and commit tooling'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "type in capitals",
+        "message": "Fix(repo): harden release and commit tooling\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Title must match 'type(scope): description [#N]' using an allowed type and an allowed scope. Got: 'Fix(repo): harden release and commit tooling'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "scope in capitals",
+        "message": "fix(Repo): harden release and commit tooling\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Title must match 'type(scope): description [#N]' using an allowed type and an allowed scope. Got: 'fix(Repo): harden release and commit tooling'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "no scope",
+        "message": "fix: harden release and commit tooling\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Title must match 'type(scope): description [#N]' using an allowed type and an allowed scope. Got: 'fix: harden release and commit tooling'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "space before the scope",
+        "message": "fix (repo): harden release and commit tooling\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Title must match 'type(scope): description [#N]' using an allowed type and an allowed scope. Got: 'fix (repo): harden release and commit tooling'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "no space after the colon",
+        "message": "fix(repo):harden release and commit tooling\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Title must match 'type(scope): description [#N]' using an allowed type and an allowed scope. Got: 'fix(repo):harden release and commit tooling'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "two spaces after the colon",
+        "message": "fix(repo):  harden release and commit tooling\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "description starting with a backtick",
+        "message": "docs(readme): `npm test` runs every selftest now\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "description starting with a digit",
+        "message": "fix(shared): 2 second delay before the shutdown hook runs\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "description starting with a quote",
+        "message": "fix(repo): 'quoted' names in the manifest check\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "description starting with an accented lowercase letter",
+        "message": "fix(repo): \u00e9lan for the panel spacing in settings\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "description starting with an accented capital",
+        "message": "fix(repo): \u00c9lan for the panel spacing in settings\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description must start with a lowercase letter"
+                }
+            ]
+        }
+    },
+    {
+        "label": "description starting with a capital",
+        "message": "fix(repo): Harden release and commit tooling\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description must start with a lowercase letter"
+                }
+            ]
+        }
+    },
+    {
+        "label": "description of exactly ten characters",
+        "message": "fix(repo): add a test\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "description of nine characters",
+        "message": "fix(repo): add tests\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description must be at least 10 characters long (got 9)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "description of nine code points but fourteen UTF 16 units",
+        "message": "feat(repo): add \ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\ud83c\udf89\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description must be at least 10 characters long (got 9)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "vague word stuff",
+        "message": "fix(repo): stuff for the release checks\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description must not start with the vague word 'stuff'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "vague word wip, which is also the WIP word",
+        "message": "fix(repo): wip on the release checks\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description must not start with the vague word 'wip'"
+                },
+                {
+                    "rule": "T5",
+                    "line": 1,
+                    "message": "Title contains the word 'WIP' (case-insensitive)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "vague word misc",
+        "message": "chore(repo): misc clean up of the scripts folder\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description must not start with the vague word 'misc'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "vague word things",
+        "message": "chore(repo): things for the release checks\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description must not start with the vague word 'things'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "vague word fix",
+        "message": "fix(repo): fix the release tag checks\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description must not start with the vague word 'fix'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "vague word update",
+        "message": "docs(repo): update the release notes section\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description must not start with the vague word 'update'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "vague word changes",
+        "message": "docs(repo): changes to the release notes section\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description must not start with the vague word 'changes'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "vague word tweak",
+        "message": "style(frontend): tweak the header spacing on mobile\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description must not start with the vague word 'tweak'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "vague word in capitals, so also a capital start",
+        "message": "docs(repo): Update the release notes section\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description must not start with the vague word 'update'"
+                },
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description must start with a lowercase letter"
+                }
+            ]
+        }
+    },
+    {
+        "label": "vague word with an s on the end is fine",
+        "message": "docs(repo): updates the release notes for the new flow\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "vague word with an apostrophe is a different word",
+        "message": "chore(repo): things' order in the release list\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "restates the scope and is short",
+        "message": "feat(garden-helper): garden-helper tweaks\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description just restates the scope 'garden-helper' without adding detail"
+                }
+            ]
+        }
+    },
+    {
+        "label": "restates the scope but is long enough",
+        "message": "feat(garden-helper): make the garden-helper overlay remember its place\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "restates a short scope in a short description",
+        "message": "fix(ci): ci job timing fixed\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description just restates the scope 'ci' without adding detail"
+                }
+            ]
+        }
+    },
+    {
+        "label": "restates a short scope at exactly the limit",
+        "message": "fix(ci): ci job timing in workflow\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "scope letters inside a longer word",
+        "message": "fix(ci): circle colours on badges\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "issue word without a number",
+        "message": "fix(repo): closes the gap in the tag checks\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Message mentions an issue-related word but is missing a trailing '#N' issue reference"
+                }
+            ]
+        },
+        "expected": {
+            "passes": true,
+            "problems": []
+        },
+        "reason": "Changed because the issue word rule was loosened: only the word issue in the title needs a trailing #N now."
+    },
+    {
+        "label": "issue word with a number",
+        "message": "fix(repo): closes the gap in the tag checks #5\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "issue word fixes",
+        "message": "fix(repo): fixes the race in the tag checks\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Message mentions an issue-related word but is missing a trailing '#N' issue reference"
+                }
+            ]
+        },
+        "expected": {
+            "passes": true,
+            "problems": []
+        },
+        "reason": "Changed because the issue word rule was loosened: only the word issue in the title needs a trailing #N now."
+    },
+    {
+        "label": "plural issues is not an issue word",
+        "message": "docs(repo): list known issues in the release notes\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "issue word inside a longer word",
+        "message": "refactor(repo): prefixes for the release tag names\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "issue word after an accented letter",
+        "message": "fix(repo): \u00e9issue handling in the tag checks\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "issue number in Arabic Indic digits",
+        "message": "fix(repo): closes the gap in the tag checks #\u0661\u0662\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "issue number with no space before the hash",
+        "message": "fix(repo): closes the gap in the tag checks#5\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Message mentions an issue-related word but is missing a trailing '#N' issue reference"
+                }
+            ]
+        },
+        "expected": {
+            "passes": true,
+            "problems": []
+        },
+        "reason": "Changed because the issue word rule was loosened: only the word issue in the title needs a trailing #N now."
+    },
+    {
+        "label": "issue word in the body only",
+        "message": "fix(repo): tighten the release tag checks\n\nRefs the report from the last release.\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Message mentions an issue-related word but is missing a trailing '#N' issue reference"
+                }
+            ]
+        },
+        "expected": {
+            "passes": true,
+            "problems": []
+        },
+        "reason": "Changed because the issue word rule was loosened: only the word issue in the title needs a trailing #N now."
+    },
+    {
+        "label": "issue word in the body with a number in the title",
+        "message": "fix(repo): tighten the release tag checks #7\n\nCloses the report from the last release.\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "exactly 100 characters",
+        "message": "feat(repo): abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz a\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "101 characters",
+        "message": "feat(repo): abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz ab\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "T1",
+                    "line": 1,
+                    "message": "Title exceeds max length (101>100)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "100 code points with an emoji at the end",
+        "message": "feat(repo): abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz \ud83c\udf89\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "emoji at the end of the description",
+        "message": "feat(repo): add the party mode to the release page \ud83c\udf89\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "emoji with a variation selector",
+        "message": "refactor(shared): \u267b\ufe0f move the colour helpers into one module\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'refactor(shared): move the colour helpers into one module'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "emoji and an unknown scope",
+        "message": "fix(tooling): \u2728 harden release and commit tooling\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'fix(tooling): harden release and commit tooling'"
+                },
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Title must match 'type(scope): description [#N]' using an allowed type and an allowed scope. Got: 'fix(tooling): harden release and commit tooling'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "emoji straight after the colon",
+        "message": "fix(repo):\ud83d\udc1b harden release and commit tooling\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'fix(repo): harden release and commit tooling'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "emoji joined with a zero width joiner",
+        "message": "feat(repo): \ud83d\udc69\u200d\ud83d\udcbb add the developer page to the site\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'feat(repo): add the developer page to the site'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "keycap emoji starts with a digit",
+        "message": "feat(repo): 1\ufe0f\u20e3 add the first release page\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "emoji and nothing else",
+        "message": "fix(repo): \ud83d\udc1b\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'fix(repo): '"
+                },
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Title must match 'type(scope): description [#N]' using an allowed type and an allowed scope. Got: 'fix(repo): '"
+                }
+            ]
+        }
+    },
+    {
+        "label": "emoji, a capital and a full stop",
+        "message": "fix(repo): \ud83d\udc1b Harden the release checks.\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'fix(repo): Harden the release checks.'"
+                },
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Description must start with a lowercase letter"
+                },
+                {
+                    "rule": "T3",
+                    "line": 1,
+                    "message": "Title has trailing punctuation (.)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "trailing full stop",
+        "message": "fix(repo): harden release and commit tooling.\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "T3",
+                    "line": 1,
+                    "message": "Title has trailing punctuation (.)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "trailing question mark",
+        "message": "fix(repo): harden release and commit tooling?\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "T3",
+                    "line": 1,
+                    "message": "Title has trailing punctuation (?)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "trailing exclamation mark",
+        "message": "fix(repo): harden release and commit tooling!\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "T3",
+                    "line": 1,
+                    "message": "Title has trailing punctuation (!)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "trailing colon",
+        "message": "fix(repo): harden release and commit tooling:\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "T3",
+                    "line": 1,
+                    "message": "Title has trailing punctuation (:)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "trailing semicolon",
+        "message": "fix(repo): harden release and commit tooling;\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "T3",
+                    "line": 1,
+                    "message": "Title has trailing punctuation (;)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "trailing comma",
+        "message": "fix(repo): harden release and commit tooling,\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "T3",
+                    "line": 1,
+                    "message": "Title has trailing punctuation (,)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "trailing space",
+        "message": "fix(repo): harden release and commit tooling \n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "T2",
+                    "line": 1,
+                    "message": "Title has trailing whitespace"
+                }
+            ]
+        }
+    },
+    {
+        "label": "trailing no break space",
+        "message": "fix(repo): harden release and commit tooling\u00a0\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "T2",
+                    "line": 1,
+                    "message": "Title has trailing whitespace"
+                }
+            ]
+        }
+    },
+    {
+        "label": "trailing tab",
+        "message": "fix(repo): harden release and commit tooling\t\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "T2",
+                    "line": 1,
+                    "message": "Title has trailing whitespace"
+                },
+                {
+                    "rule": "T4",
+                    "line": 1,
+                    "message": "Title contains hard tab characters (\\t)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "tab inside the title",
+        "message": "fix(repo): harden release\tand commit tooling\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "T4",
+                    "line": 1,
+                    "message": "Title contains hard tab characters (\\t)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "leading space",
+        "message": " fix(repo): harden release and commit tooling\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Title must match 'type(scope): description [#N]' using an allowed type and an allowed scope. Got: ' fix(repo): harden release and commit tooling'"
+                },
+                {
+                    "rule": "T6",
+                    "line": 1,
+                    "message": "Title has leading whitespace"
+                }
+            ]
+        }
+    },
+    {
+        "label": "WIP in the title",
+        "message": "feat(repo): add WIP marker handling for drafts\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "T5",
+                    "line": 1,
+                    "message": "Title contains the word 'WIP' (case-insensitive)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "WIP inside a longer word",
+        "message": "feat(repo): add wiping of the old build folders\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "title of three characters",
+        "message": "fix\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Title must match 'type(scope): description [#N]' using an allowed type and an allowed scope. Got: 'fix'"
+                },
+                {
+                    "rule": "T8",
+                    "line": 1,
+                    "message": "Title is too short (3<5)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "title WIP alone",
+        "message": "WIP\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Title must match 'type(scope): description [#N]' using an allowed type and an allowed scope. Got: 'WIP'"
+                },
+                {
+                    "rule": "T5",
+                    "line": 1,
+                    "message": "Title contains the word 'WIP' (case-insensitive)"
+                },
+                {
+                    "rule": "T8",
+                    "line": 1,
+                    "message": "Title is too short (3<5)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "empty message",
+        "message": "",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Title must match 'type(scope): description [#N]' using an allowed type and an allowed scope. Got: ''"
+                },
+                {
+                    "rule": "T8",
+                    "line": 1,
+                    "message": "Title is too short (0<5)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "good body",
+        "message": "fix(repo): harden release and commit tooling\n\nThe tag validator now stops when git fails.\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "body with no blank second line",
+        "message": "fix(repo): harden release and commit tooling\nThe tag validator now stops when git fails.\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "B4",
+                    "line": 2,
+                    "message": "Second line is not empty"
+                }
+            ]
+        }
+    },
+    {
+        "label": "short body",
+        "message": "fix(repo): harden release and commit tooling\n\nShort note.\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "B5",
+                    "line": 3,
+                    "message": "Body message is too short (11<20)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "body of exactly twenty characters",
+        "message": "fix(repo): harden release and commit tooling\n\nabcdefghij klmnopqrs\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "body with trailing whitespace",
+        "message": "fix(repo): harden release and commit tooling\n\nThe tag validator now stops when git fails. \n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "B2",
+                    "line": 3,
+                    "message": "Line has trailing whitespace"
+                }
+            ]
+        }
+    },
+    {
+        "label": "body with a hard tab",
+        "message": "fix(repo): harden release and commit tooling\n\nThe tag validator\tnow stops when git fails.\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "B3",
+                    "line": 3,
+                    "message": "Line contains hard tab characters (\\t)"
+                }
+            ]
+        }
+    },
+    {
+        "label": "body with a line over 80 characters",
+        "message": "fix(repo): harden release and commit tooling\n\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "git's comment lines after the title",
+        "message": "fix(repo): harden release and commit tooling\n\n# Please enter the commit message for your changes.\n#\n# On branch fix/repo/cicd\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "comment line before the title",
+        "message": "# a comment first\nfix(repo): harden release and commit tooling\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "everything after the scissors line is ignored",
+        "message": "fix(repo): harden release and commit tooling\n\n# ------------------------ >8 ------------------------\ndiff --git a/x b/x\nShort.\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "Windows line endings",
+        "message": "fix(repo): harden release and commit tooling\r\n\r\nThe tag validator now stops when git fails.\r\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "merge of a branch",
+        "message": "Merge branch 'main' into fix/repo/cicd\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "merge of a pull request",
+        "message": "Merge pull request #75 from ash/fix/repo/cicd\n\nfix(repo): harden release and commit tooling\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "any title starting with Merge is skipped",
+        "message": "Mergeable state is now shown on the board\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "fixup commit",
+        "message": "fixup! fix(repo): harden release and commit tooling\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "fixup with a capital is not skipped",
+        "message": "Fixup! fix(repo): harden release and commit tooling\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Title must match 'type(scope): description [#N]' using an allowed type and an allowed scope. Got: 'Fixup! fix(repo): harden release and commit tooling'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "squash commit",
+        "message": "squash! fix(repo): harden release and commit tooling\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "amend commit",
+        "message": "amend! fix(repo): harden release and commit tooling\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "revert commit",
+        "message": "Revert \"feat(garden-helper): add growth stage warnings\"\n\nThis reverts commit 1bcf0f1.\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "any title starting with Revert is skipped",
+        "message": "Reverted the board layout\n",
+        "gitlint": {
+            "passes": true,
+            "problems": []
+        }
+    },
+    {
+        "label": "revert as a lowercase type is not allowed",
+        "message": "revert(repo): undo the release tag checks\n",
+        "gitlint": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Title must match 'type(scope): description [#N]' using an allowed type and an allowed scope. Got: 'revert(repo): undo the release tag checks'"
+                }
+            ]
+        }
+    },
+    {
+        "label": "issue in the title without a number fails",
+        "message": "fix(garden-helper): stop the tooltip issue on reload\n",
+        "gitlint": null,
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "The message uses the issue word 'issue', so the title must end with the issue number as '#N', such as #12."
+                }
+            ]
+        },
+        "reason": "Added with the looser issue word rule, after gitlint was removed, so there is no gitlint result."
+    },
+    {
+        "label": "Issue in capitals in the title fails",
+        "message": "fix(garden-helper): stop the tooltip Issue on reload\n",
+        "gitlint": null,
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "The message uses the issue word 'issue', so the title must end with the issue number as '#N', such as #12."
+                }
+            ]
+        },
+        "reason": "Added with the looser issue word rule, after gitlint was removed, so there is no gitlint result."
+    },
+    {
+        "label": "issue in the title with a number passes",
+        "message": "fix(garden-helper): stop the tooltip issue on reload #12\n",
+        "gitlint": null,
+        "expected": {
+            "passes": true,
+            "problems": []
+        },
+        "reason": "Added with the looser issue word rule, after gitlint was removed, so there is no gitlint result."
+    },
+    {
+        "label": "closes in the title without a number passes",
+        "message": "fix(repo): closes the gap in the release tag checks\n",
+        "gitlint": null,
+        "expected": {
+            "passes": true,
+            "problems": []
+        },
+        "reason": "Added with the looser issue word rule, after gitlint was removed, so there is no gitlint result."
+    },
+    {
+        "label": "fixes in the title without a number passes",
+        "message": "fix(repo): fixes the race in the release tag checks\n",
+        "gitlint": null,
+        "expected": {
+            "passes": true,
+            "problems": []
+        },
+        "reason": "Added with the looser issue word rule, after gitlint was removed, so there is no gitlint result."
+    },
+    {
+        "label": "resolves in the title without a number passes",
+        "message": "fix(repo): resolves the race in the release tag checks\n",
+        "gitlint": null,
+        "expected": {
+            "passes": true,
+            "problems": []
+        },
+        "reason": "Added with the looser issue word rule, after gitlint was removed, so there is no gitlint result."
+    },
+    {
+        "label": "every old issue word in the body passes",
+        "message": "fix(repo): tighten the release tag checks\n\nThis issue closes, fixes and resolves the race.\nRefs and references the report, and relates to it.\n",
+        "gitlint": null,
+        "expected": {
+            "passes": true,
+            "problems": []
+        },
+        "reason": "Added with the looser issue word rule, after gitlint was removed, so there is no gitlint result."
+    },
+    {
+        "label": "issues in the title passes",
+        "message": "docs(repo): list the known issues in the release notes\n",
+        "gitlint": null,
+        "expected": {
+            "passes": true,
+            "problems": []
+        },
+        "reason": "Added with the looser issue word rule, after gitlint was removed, so there is no gitlint result."
+    }
+]

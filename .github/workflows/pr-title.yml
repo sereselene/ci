@@ -1,0 +1,155 @@
+name: PR title
+
+on:
+  workflow_call:
+    inputs:
+      rules-file:
+        description: The commit message rules file, relative to the calling repository's root.
+        type: string
+        default: .github/commit-message-rules.json
+      title:
+        description: The title to check. Empty means the pull request's own title.
+        type: string
+        default: ""
+      label:
+        description: 'Label the pull request with its commit type, such as "type: feat", when its title passes.'
+        type: boolean
+        default: true
+      fail-on-problems:
+        description: Fail the Check job when the title does not pass.
+        type: boolean
+        default: true
+    outputs:
+      passed:
+        description: true when the title passes, false when it does not.
+        value: ${{ jobs.check.outputs.passed }}
+      type:
+        description: The title's commit type, empty when the title does not pass.
+        value: ${{ jobs.check.outputs.type }}
+
+permissions: {}
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      passed: ${{ steps.title.outputs.passed }}
+      type: ${{ steps.title.outputs.type }}
+
+    steps:
+      - name: Check out the calling repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: caller
+          persist-credentials: false
+
+      - name: Check out the components at the called commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: ci
+          persist-credentials: false
+
+      - name: Check out the rules file from the base commit
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          sparse-checkout: ${{ inputs.rules-file }}
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: ./ci/actions/setup-node
+        with:
+          working-directory: ci
+          install: "false"
+          cache: "false"
+
+      - name: Check the title
+        id: title
+        env:
+          TITLE: ${{ inputs.title != '' && inputs.title || github.event.pull_request.title }}
+          RULES_FILE: ${{ inputs.rules-file }}
+        run: |
+          rules="caller/$RULES_FILE"
+          if [ -f "base/$RULES_FILE" ]; then
+            rules="base/$RULES_FILE"
+            echo "The rules come from the base commit's $RULES_FILE."
+          elif [ -d base ]; then
+            echo "::notice::The base commit has no $RULES_FILE, so the rules come from this pull request's own copy."
+          fi
+          if node ci/scripts/check-commit-message.mjs --rules "$rules" --title-from-env TITLE --github-output > "$RUNNER_TEMP/title-check.txt" 2>&1; then
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "passed=false" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$RUNNER_TEMP/title-check.txt"
+
+      - name: Report the result
+        env:
+          PASSED: ${{ steps.title.outputs.passed }}
+          TYPE: ${{ steps.title.outputs.type }}
+          RULES_FILE: ${{ inputs.rules-file }}
+          FAIL_ON_PROBLEMS: ${{ inputs.fail-on-problems }}
+        run: |
+          {
+            if [ "$PASSED" = "true" ]; then
+              echo "### PR title check passed"
+              echo ""
+              echo "Type: \`$TYPE\`"
+            else
+              echo "### PR title check failed"
+              echo ""
+              echo "The title must read \`type(scope): description\`, optionally ending with an issue number as \` #12\`."
+              echo "Titles do not use emojis."
+              echo ""
+              echo "The allowed types and scopes are in \`$RULES_FILE\`."
+              echo ""
+              echo "Full check output:"
+              echo ""
+              echo '```'
+              cat "$RUNNER_TEMP/title-check.txt"
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$PASSED" != "true" ] && [ "$FAIL_ON_PROBLEMS" = "true" ]; then
+            echo "::error::The pull request title does not pass the commit message check. The step summary says why."
+            exit 1
+          fi
+
+  label:
+    name: Label
+    needs: check
+    if: inputs.label && needs.check.outputs.type != '' && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Check out the calling repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: caller
+          persist-credentials: false
+
+      - name: Check out the components at the called commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: ci
+          persist-credentials: false
+
+      - name: Label the pull request with its type
+        uses: ./ci/actions/label-pull-request
+        with:
+          label: "type: ${{ needs.check.outputs.type }}"
