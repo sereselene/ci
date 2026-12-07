@@ -1,0 +1,93 @@
+name: Generated files
+
+on:
+  workflow_call:
+    inputs:
+      command:
+        description: The command that generates the files, or checks them itself, run with bash in the calling repository's root.
+        type: string
+        required: true
+      diff-paths:
+        description: The files and folders the command writes, separated by spaces. When set, the check fails if the command changed anything under them. Empty leaves the check to the command.
+        type: string
+        default: ""
+      node-version-file:
+        description: The calling repository's Node version file.
+        type: string
+        default: .nvmrc
+      install:
+        description: Install the npm dependencies with npm ci first.
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out the calling repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: caller
+          persist-credentials: false
+
+      - name: Check out the components at the called commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: ci
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: ./ci/actions/setup-node
+        with:
+          working-directory: caller
+          node-version-file: ${{ inputs.node-version-file }}
+          install: ${{ inputs.install }}
+          cache: ${{ inputs.install }}
+
+      - name: Run the generator
+        working-directory: caller
+        env:
+          COMMAND: ${{ inputs.command }}
+        run: bash -eo pipefail -c "$COMMAND"
+
+      - name: Check nothing generated has changed
+        if: inputs.diff-paths != ''
+        working-directory: caller
+        env:
+          DIFF_PATHS: ${{ inputs.diff-paths }}
+        run: |
+          read -r -a paths <<< "$DIFF_PATHS"
+          changes="$(git status --porcelain --untracked-files=all -- "${paths[@]}")"
+          if [ -z "$changes" ]; then
+            echo "Nothing under $DIFF_PATHS changed."
+            exit 0
+          fi
+          {
+            echo "### Generated files are out of date"
+            echo ""
+            echo "Run the generator and commit what it writes. These files differ from what is committed:"
+            echo ""
+            echo '```'
+            echo "$changes"
+            echo '```'
+            echo ""
+            echo "<details><summary>Show the diff</summary>"
+            echo ""
+            echo '```diff'
+            git diff -- "${paths[@]}" | head -n 300
+            echo '```'
+            echo ""
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$changes"
+          echo "::error::The generated files under $DIFF_PATHS are out of date. The step summary lists them."
+          exit 1

@@ -1,0 +1,60 @@
+{
+    "types": [
+        "feat",
+        "fix",
+        "chore",
+        "docs",
+        "refactor",
+        "perf",
+        "test",
+        "ci",
+        "build",
+        "style",
+        "init"
+    ],
+    "scopes": [
+        "status-badge-indicator",
+        "garden-helper",
+        "themebuilder",
+        "form-field-checker",
+        "batch-processing-helper",
+        "budget-calculator",
+        "panelkit",
+        "frontend",
+        "readme",
+        "shared",
+        "repo",
+        "ci"
+    ],
+    "vagueWords": [
+        "stuff",
+        "wip",
+        "misc",
+        "things",
+        "fix",
+        "update",
+        "changes",
+        "tweak"
+    ],
+    "minimumDescriptionLength": 10,
+    "scopeRestatementAllowance": 20,
+    "issueWords": [
+        "issue"
+    ],
+    "issueWordsCountInBody": false,
+    "titleMaximumLength": 100,
+    "titleMinimumLength": 5,
+    "bodyMinimumLength": 20,
+    "forbiddenTitleWords": [
+        "WIP"
+    ],
+    "trailingPunctuation": "?:!.,;",
+    "skippedTitleStarts": [
+        "Merge",
+        "fixup!",
+        "amend!",
+        "squash!",
+        "Revert"
+    ],
+    "commentCharacter": "#"
+}
