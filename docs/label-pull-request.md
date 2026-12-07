@@ -24,7 +24,7 @@ The job needs `pull-requests: write`.
 
 ```yaml
       - name: Label the pull request
-        uses: sereselene/ci/actions/label-pull-request@SHA_OF_V1_0_0
+        uses: sereselene/ci/actions/label-pull-request@SHA_OF_THE_LATEST_RELEASE
         with:
           label: "needs: review"
 ```

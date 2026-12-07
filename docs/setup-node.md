@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node
-        uses: sereselene/ci/actions/setup-node@SHA_OF_V1_0_0
+        uses: sereselene/ci/actions/setup-node@SHA_OF_THE_LATEST_RELEASE
         with:
           node-version-file: .nvmrc
 

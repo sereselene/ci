@@ -45,7 +45,7 @@ jobs:
     name: Tests
     permissions:
       contents: read
-    uses: sereselene/ci/.github/workflows/tests.yml@SHA_OF_V1_0_0
+    uses: sereselene/ci/.github/workflows/tests.yml@SHA_OF_THE_LATEST_RELEASE
     with:
       command: npm test
       lua-version: "5.4"

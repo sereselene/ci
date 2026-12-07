@@ -60,7 +60,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: sereselene/ci/.github/workflows/pr-title.yml@SHA_OF_V1_0_0
+    uses: sereselene/ci/.github/workflows/pr-title.yml@SHA_OF_THE_LATEST_RELEASE
     with:
       rules-file: .github/commit-message-rules.json
 ```

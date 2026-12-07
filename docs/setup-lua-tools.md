@@ -28,7 +28,7 @@ It needs no permissions.
 
 ```yaml
       - name: Set up Lua 5.4
-        uses: sereselene/ci/actions/setup-lua-tools@SHA_OF_V1_0_0
+        uses: sereselene/ci/actions/setup-lua-tools@SHA_OF_THE_LATEST_RELEASE
         with:
           luacheck: "false"
           lua-version: "5.4"

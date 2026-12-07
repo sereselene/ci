@@ -26,7 +26,7 @@ The job needs `pull-requests: write`.
 
 ```yaml
       - name: Comment the summary
-        uses: sereselene/ci/actions/comment-checks-summary@SHA_OF_V1_0_0
+        uses: sereselene/ci/actions/comment-checks-summary@SHA_OF_THE_LATEST_RELEASE
         with:
           marker: "<!-- docs-checks-summary -->"
           summary-file: ${{ runner.temp }}/docs-summary.md

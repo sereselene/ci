@@ -45,7 +45,7 @@ jobs:
     name: Catalogue is up to date
     permissions:
       contents: read
-    uses: sereselene/ci/.github/workflows/generated-check.yml@SHA_OF_V1_0_0
+    uses: sereselene/ci/.github/workflows/generated-check.yml@SHA_OF_THE_LATEST_RELEASE
     with:
       command: npm run catalogue -- --check
 ```

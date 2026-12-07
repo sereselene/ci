@@ -77,7 +77,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: sereselene/ci/.github/workflows/lua-checks.yml@SHA_OF_V1_0_0
+    uses: sereselene/ci/.github/workflows/lua-checks.yml@SHA_OF_THE_LATEST_RELEASE
     with:
       stylua-paths: .
       luacheck-paths: plugins examples tests
