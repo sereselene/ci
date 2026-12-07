@@ -25,7 +25,7 @@ It needs no permissions.
 
 ```yaml
       - name: Test the zips
-        uses: sereselene/ci/actions/test-zips@SHA_OF_V1_0_0
+        uses: sereselene/ci/actions/test-zips@SHA_OF_THE_LATEST_RELEASE
         with:
           files: |
             release/example.zip

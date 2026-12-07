@@ -9,6 +9,7 @@ import {
     checkCommitMessageRules,
     checkDescription,
     commitTypeOf,
+    emojiCount,
     isSkippedCommit,
     loadCommitMessageRules,
     parseCommitMessage,
@@ -54,15 +55,18 @@ describe("the corpus checked against gitlint 0.19.1", () => {
         for (const sample of corpus) {
             assert.ok(sample.gitlint !== null || sample.expected !== undefined, sample.label);
             if (sample.expected !== undefined) {
-                assert.match(sample.reason, /issue word rule/, sample.label);
+                assert.match(sample.reason, /issue word rule|emoji rule/, sample.label);
             }
         }
     });
 
-    test("only the issue word rule has moved any sample away from gitlint", () => {
+    test("only the issue word rule and the emoji rule have moved any sample away from gitlint", () => {
         const departures = corpus.filter((sample) => sample.gitlint !== null && sample.expected !== undefined);
+        const issueWordDepartures = departures.filter((sample) => sample.reason.includes("issue word rule"));
+        const emojiDepartures = departures.filter((sample) => sample.reason.includes("emoji rule"));
+        assert.equal(issueWordDepartures.length + emojiDepartures.length, departures.length);
         assert.deepEqual(
-            departures.map((sample) => sample.label),
+            issueWordDepartures.map((sample) => sample.label),
             [
                 "type test, scope readme",
                 "issue word without a number",
@@ -71,13 +75,28 @@ describe("the corpus checked against gitlint 0.19.1", () => {
                 "issue word in the body only",
             ],
         );
-        for (const sample of departures) {
+        for (const sample of issueWordDepartures) {
             assert.deepEqual(
                 sample.gitlint.problems.map((problem) => problem.rule),
                 ["UC1"],
                 sample.label,
             );
             assert.match(sample.gitlint.problems[0].message, /issue/, sample.label);
+        }
+        assert.deepEqual(
+            emojiDepartures.map((sample) => sample.label),
+            [
+                "description of nine code points but fourteen UTF 16 units",
+                "100 code points with an emoji at the end",
+                "emoji at the end of the description",
+                "keycap emoji starts with a digit",
+                "emoji and nothing else",
+            ],
+        );
+        for (const sample of emojiDepartures) {
+            assert.equal(sample.expected.passes, false, `${sample.label} fails now`);
+            assert.ok(sample.expected.problems.length >= sample.gitlint.problems.length, `${sample.label} has no fewer problems than gitlint gave`);
+            assert.match(sample.expected.problems[0].message, /take the emojis? out\. Without (it|them) the title reads: '/, sample.label);
         }
     });
 
@@ -215,6 +234,8 @@ describe("rsprite's rules: more issue words, counted in the body", () => {
         { title: "fixes in the body with a number in the title passes", message: "fix(core): stop the finder closing on a reload #9\n\nThis fixes the crash from the report.", passes: true },
         { title: "references in the body needs a number", message: "docs(docs): explain how the sprite lookup works\n\nThis references the old lookup notes.", passes: false },
         { title: "an emoji fails, as in every repository", message: `fix(core): ${BUG} stop the finder closing on a reload`, passes: false },
+        { title: "an emoji at the end fails too", message: `fix(core): stop the finder closing on a reload ${BUG}`, passes: false },
+        { title: "an emoji in the scope fails too", message: `fix(core ${BUG}): stop the finder closing on a reload`, passes: false },
         { title: "an accented letter now passes, since only emojis are refused", message: `docs(docs): explain the caf${E_ACUTE} example in the readme`, passes: true },
     ];
 
@@ -291,6 +312,43 @@ describe("the helpers the PR title check uses", () => {
     test("a title with no emoji after the colon gives nothing to strip", () => {
         assert.equal(titleWithoutEmoji("fix(repo): harden the checks"), null);
         assert.equal(titleWithoutEmoji("no colon here"), null);
+    });
+
+    test("every emoji in the title is taken out, and the spaces around it tidied", () => {
+        const suggestions = [
+            [`${BUG} fix(repo): harden the checks`, "fix(repo): harden the checks"],
+            [`fix${BUG}(repo): harden the checks`, "fix(repo): harden the checks"],
+            [`fix(${BUG}repo): harden the checks`, "fix(repo): harden the checks"],
+            [`fix(repo ${BUG}): harden the checks`, "fix(repo): harden the checks"],
+            [`fix(repo):${BUG}harden the checks`, "fix(repo): harden the checks"],
+            [`fix(repo):  ${BUG}  harden the checks`, "fix(repo): harden the checks"],
+            [`fix(repo): harden ${BUG} ${BUG} the checks`, "fix(repo): harden the checks"],
+            [`fix(repo): harden${BUG}the checks`, "fix(repo): harden the checks"],
+            [`fix(repo): harden the checks ${BUG}.`, "fix(repo): harden the checks."],
+            [`fix(repo): harden the checks #4 ${BUG}`, "fix(repo): harden the checks #4"],
+        ];
+        for (const [title, plain] of suggestions) {
+            assert.equal(titleWithoutEmoji(title), plain, title);
+        }
+    });
+
+    test("each emoji is counted once, however many code points it has", () => {
+        const PERSON_AT_A_COMPUTER = String.fromCodePoint(0x1f469, 0x200d, 0x1f4bb);
+        const FLAG = String.fromCodePoint(0x1f1ec, 0x1f1e7);
+        const THUMB_WITH_SKIN_TONE = String.fromCodePoint(0x1f44d, 0x1f3fd);
+        const KEYCAP_ONE = "1\ufe0f\u20e3";
+        assert.equal(emojiCount(`a ${PERSON_AT_A_COMPUTER} b`), 1);
+        assert.equal(emojiCount(`a ${FLAG} b ${THUMB_WITH_SKIN_TONE} c ${KEYCAP_ONE}`), 3);
+        assert.equal(emojiCount(`fix(repo): ${E_ACUTE}lan, 90\u00b0 and \u2192`), 0);
+    });
+
+    test("one emoji and several are worded apart", () => {
+        assert.match(problemsFor(`fix(repo): harden the checks ${BUG}${NEWLINE}`, rules)[0], /take the emoji out\. Without it/);
+        assert.match(problemsFor(`fix(repo): ${BUG} harden the checks ${BUG}${NEWLINE}`, rules)[0], /take the emojis out\. Without them/);
+    });
+
+    test("the type still comes from a title with an emoji in it, for the label", () => {
+        assert.equal(commitTypeOf(`feat(repo ${BUG}): add the party mode to the page`, rules), "feat");
     });
 
     test("the type comes from a passing title, and from none that is skipped or malformed", () => {

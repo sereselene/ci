@@ -7,7 +7,7 @@ import { actionPaths, componentName, interfaceOf, jobsOf, largeComponentPaths, l
 
 const README = "README.md";
 const README_LINE_LIMIT = 100;
-const PLACEHOLDER = "SHA_OF_V1_0_0";
+const PLACEHOLDER = "SHA_OF_THE_LATEST_RELEASE";
 const PAGE_SECTIONS = ["## Inputs", "## Outputs", "## Permissions", "## Example"];
 
 const components = [...largeComponentPaths(), ...actionPaths()];

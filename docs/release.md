@@ -75,13 +75,13 @@ jobs:
     name: Tests
     permissions:
       contents: read
-    uses: sereselene/ci/.github/workflows/tests.yml@SHA_OF_V1_0_0
+    uses: sereselene/ci/.github/workflows/tests.yml@SHA_OF_THE_LATEST_RELEASE
 
   catalogue:
     name: Catalogue is up to date
     permissions:
       contents: read
-    uses: sereselene/ci/.github/workflows/generated-check.yml@SHA_OF_V1_0_0
+    uses: sereselene/ci/.github/workflows/generated-check.yml@SHA_OF_THE_LATEST_RELEASE
     with:
       command: npm run catalogue -- --check
 
@@ -92,7 +92,7 @@ jobs:
       - catalogue
     permissions:
       contents: write
-    uses: sereselene/ci/.github/workflows/release.yml@SHA_OF_V1_0_0
+    uses: sereselene/ci/.github/workflows/release.yml@SHA_OF_THE_LATEST_RELEASE
     with:
       full-history: true
       validate-command: npm run validate-tag -- "$RELEASE_TAG"

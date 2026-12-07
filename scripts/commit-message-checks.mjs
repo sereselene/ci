@@ -97,8 +97,18 @@ const ENDS_WITH_WHITESPACE = new RegExp(`${WHITESPACE_CLASS}$`, "u");
 const STARTS_WITH_WHITESPACE = new RegExp(`^${WHITESPACE_CLASS}`, "u");
 const WORD_CHARACTER = "[\\p{L}\\p{N}_]";
 const FIRST_WORD = /^[a-z0-9']+/;
-const EMOJI_CATEGORY = /^[\p{So}\p{Sk}]$/u;
-const EMOJI_JOINERS = new Set(["\u200d", "\ufe0e", "\ufe0f", "\u20e3"]);
+const KEYCAP = "[0-9#*]\\ufe0f?\\u20e3";
+const EMOJI_START = `(?:${KEYCAP}|\\p{Regional_Indicator}{1,2}|\\p{Extended_Pictographic}|\\p{Emoji_Modifier})`;
+const EMOJI_CONTINUATION =
+    "(?:[\\ufe0e\\ufe0f\\u20e3\\u{e0020}-\\u{e007f}]|\\p{Emoji_Modifier}|\\u200d" +
+    `(?:${KEYCAP}|\\p{Regional_Indicator}|\\p{Extended_Pictographic}|\\p{Emoji_Modifier}))`;
+const EMOJI = `${EMOJI_START}${EMOJI_CONTINUATION}*`;
+const STRAY_EMOJI_PART = "[\\ufe0e\\ufe0f\\u20e3\\u{e0020}-\\u{e007f}]|(?<![\\p{L}\\p{M}])\\u200d";
+const EMOJI_PART = `(?:${EMOJI}|${STRAY_EMOJI_PART})`;
+const EMOJI_COUNT_PATTERN = new RegExp(EMOJI_PART, "gu");
+const EMOJI_RUN_PATTERN = new RegExp(`( *)${EMOJI_PART}(?: *${EMOJI_PART})*( *)`, "gu");
+const WORD_CHARACTER_PATTERN = /[\p{L}\p{M}\p{N}_]/u;
+const NO_SPACE_BEFORE = new Set([")", "(", ":", ",", ".", ";", "!", "?"]);
 const TAB = "\t";
 
 export const stripLeadingWhitespace = (text) => text.replace(LEADING_WHITESPACE, "");
@@ -139,24 +149,30 @@ export const parseCommitMessage = (text, commentCharacter) => {
 
 export const isSkippedCommit = (title, rules) => rules.skippedTitleStarts.some((start) => title.startsWith(start));
 
-const isEmojiPart = (character) =>
-    EMOJI_JOINERS.has(character) || (character.codePointAt(0) > 0x7f && EMOJI_CATEGORY.test(character));
+export const emojiCount = (title) => title.match(EMOJI_COUNT_PATTERN)?.length ?? 0;
+
+const spaceInPlaceOfEmoji = (match, spaceBefore, spaceAfter, offset, title) => {
+    const before = title[offset - 1];
+    const after = title[offset + match.length];
+    if (before === undefined || after === undefined || before === "(" || NO_SPACE_BEFORE.has(after)) {
+        return "";
+    }
+    const hadSpace = spaceBefore !== "" || spaceAfter !== "";
+    const betweenWords = WORD_CHARACTER_PATTERN.test(before) && WORD_CHARACTER_PATTERN.test(after);
+    return hadSpace || betweenWords || before === ":" ? " " : "";
+};
 
 export const titleWithoutEmoji = (title) => {
-    const colonIndex = title.indexOf(":");
-    if (colonIndex === -1) {
+    if (emojiCount(title) === 0) {
         return null;
     }
-    const characters = [...stripLeadingWhitespace(title.slice(colonIndex + 1))];
-    let emojiLength = 0;
-    while (emojiLength < characters.length && isEmojiPart(characters[emojiLength])) {
-        emojiLength += 1;
-    }
-    if (emojiLength === 0) {
-        return null;
-    }
-    return `${title.slice(0, colonIndex)}: ${stripLeadingWhitespace(characters.slice(emojiLength).join(""))}`;
+    return title.replace(EMOJI_RUN_PATTERN, spaceInPlaceOfEmoji);
 };
+
+const emojiProblem = (title, plainTitle) =>
+    emojiCount(title) === 1
+        ? `Titles no longer use emojis, so take the emoji out. Without it the title reads: '${plainTitle}'`
+        : `Titles no longer use emojis, so take the emojis out. Without them the title reads: '${plainTitle}'`;
 
 const titlePatternFor = (rules) =>
     new RegExp(
@@ -226,9 +242,7 @@ const titleRuleProblems = (originalTitle, body, rules) => {
 
     const plainTitle = titleWithoutEmoji(title);
     if (plainTitle !== null) {
-        problems.push(
-            `Titles no longer use emojis, so take the emoji out. Without it the title reads: '${plainTitle}'`,
-        );
+        problems.push(emojiProblem(title, plainTitle));
         title = plainTitle;
     }
 

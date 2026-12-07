@@ -23,7 +23,9 @@
 }
 ```
 
-Titles read `type(scope): description`, optionally ending with ` #12` for an issue. Emojis are refused.
+Titles read `type(scope): description`, optionally ending with ` #12` for an issue.
+
+An emoji anywhere in the title is refused, whether it is in the type, the scope or the description, and the check shows the title with every emoji taken out. Since v1.0.1 that covers every emoji; v1.0.0 only refused one at the start of the description. Accented letters and other text that is not emoji still pass.
 
 An issue word in the title, or in the body when `issueWordsCountInBody` is true, means the title must end with an issue number.
 
@@ -36,7 +38,7 @@ The commit message checker is also a package, so your `commit-msg` hook can run 
 ```json
 {
     "devDependencies": {
-        "@sereselene/ci": "github:sereselene/ci#SHA_OF_V1_0_0"
+        "@sereselene/ci": "github:sereselene/ci#SHA_OF_THE_LATEST_RELEASE"
     }
 }
 ```

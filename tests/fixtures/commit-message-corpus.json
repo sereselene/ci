@@ -368,7 +368,23 @@
                     "message": "Description must be at least 10 characters long (got 9)"
                 }
             ]
-        }
+        },
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emojis out. Without them the title reads: 'feat(repo): add'"
+                },
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "The description must be at least 10 characters long, and this one is 3."
+                }
+            ]
+        },
+        "reason": "Changed because the emoji rule was tightened: an emoji anywhere in the title is refused now, and the suggestion drops every emoji."
     },
     {
         "label": "vague word stuff",
@@ -726,7 +742,18 @@
         "gitlint": {
             "passes": true,
             "problems": []
-        }
+        },
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "take the emoji out. Without it the title reads: 'feat(repo): abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz abcdefghij klmnopqrst uvwxyz'"
+                }
+            ]
+        },
+        "reason": "Changed because the emoji rule was tightened: an emoji anywhere in the title is refused now, and the suggestion drops every emoji."
     },
     {
         "label": "emoji at the end of the description",
@@ -734,7 +761,18 @@
         "gitlint": {
             "passes": true,
             "problems": []
-        }
+        },
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'feat(repo): add the party mode to the release page'"
+                }
+            ]
+        },
+        "reason": "Changed because the emoji rule was tightened: an emoji anywhere in the title is refused now, and the suggestion drops every emoji."
     },
     {
         "label": "emoji with a variation selector",
@@ -803,7 +841,18 @@
         "gitlint": {
             "passes": true,
             "problems": []
-        }
+        },
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'feat(repo): add the first release page'"
+                }
+            ]
+        },
+        "reason": "Changed because the emoji rule was tightened: an emoji anywhere in the title is refused now, and the suggestion drops every emoji."
     },
     {
         "label": "emoji and nothing else",
@@ -822,7 +871,23 @@
                     "message": "Title must match 'type(scope): description [#N]' using an allowed type and an allowed scope. Got: 'fix(repo): '"
                 }
             ]
-        }
+        },
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'fix(repo):'"
+                },
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "The title must read 'type(scope): description [#N]', with an allowed type and an allowed scope. It reads: 'fix(repo):'"
+                }
+            ]
+        },
+        "reason": "Changed because the emoji rule was tightened: an emoji anywhere in the title is refused now, and the suggestion drops every emoji."
     },
     {
         "label": "emoji, a capital and a full stop",
@@ -1391,5 +1456,227 @@
             "problems": []
         },
         "reason": "Added with the looser issue word rule, after gitlint was removed, so there is no gitlint result."
+    },
+    {
+        "label": "emoji at the start of the description",
+        "message": "feat(repo): \ud83c\udf89 add the party mode to the release page\n",
+        "gitlint": null,
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'feat(repo): add the party mode to the release page'"
+                }
+            ]
+        },
+        "reason": "Added with the emoji rule, which refuses an emoji anywhere in the title; gitlint never saw this sample."
+    },
+    {
+        "label": "emoji in the middle of the description",
+        "message": "feat(repo): add the \ud83c\udf89 party mode to the release page\n",
+        "gitlint": null,
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'feat(repo): add the party mode to the release page'"
+                }
+            ]
+        },
+        "reason": "Added with the emoji rule, which refuses an emoji anywhere in the title; gitlint never saw this sample."
+    },
+    {
+        "label": "emoji at the end of the title, after the issue number",
+        "message": "fix(repo): close the gap in the tag checks #12 \ud83c\udf89\n",
+        "gitlint": null,
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'fix(repo): close the gap in the tag checks #12'"
+                }
+            ]
+        },
+        "reason": "Added with the emoji rule, which refuses an emoji anywhere in the title; gitlint never saw this sample."
+    },
+    {
+        "label": "emoji between two words with no spaces",
+        "message": "feat(repo): add the party\ud83c\udf89mode to the release page\n",
+        "gitlint": null,
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'feat(repo): add the party mode to the release page'"
+                }
+            ]
+        },
+        "reason": "Added with the emoji rule, which refuses an emoji anywhere in the title; gitlint never saw this sample."
+    },
+    {
+        "label": "emoji before a comma",
+        "message": "feat(repo): add the party mode \ud83c\udf89, then the release page\n",
+        "gitlint": null,
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'feat(repo): add the party mode, then the release page'"
+                }
+            ]
+        },
+        "reason": "Added with the emoji rule, which refuses an emoji anywhere in the title; gitlint never saw this sample."
+    },
+    {
+        "label": "more than one emoji",
+        "message": "feat(repo): \ud83c\udf89 add the party \u2728 mode to the release page \ud83d\ude80\n",
+        "gitlint": null,
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emojis out. Without them the title reads: 'feat(repo): add the party mode to the release page'"
+                }
+            ]
+        },
+        "reason": "Added with the emoji rule, which refuses an emoji anywhere in the title; gitlint never saw this sample."
+    },
+    {
+        "label": "emoji in the scope",
+        "message": "fix(repo \ud83d\udc1b): harden release and commit tooling\n",
+        "gitlint": null,
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'fix(repo): harden release and commit tooling'"
+                }
+            ]
+        },
+        "reason": "Added with the emoji rule, which refuses an emoji anywhere in the title; gitlint never saw this sample."
+    },
+    {
+        "label": "emoji in the type",
+        "message": "fix\ud83d\udc1b(repo): harden release and commit tooling\n",
+        "gitlint": null,
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'fix(repo): harden release and commit tooling'"
+                }
+            ]
+        },
+        "reason": "Added with the emoji rule, which refuses an emoji anywhere in the title; gitlint never saw this sample."
+    },
+    {
+        "label": "emoji before the type",
+        "message": "\ud83d\udc1b fix(repo): harden release and commit tooling\n",
+        "gitlint": null,
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'fix(repo): harden release and commit tooling'"
+                }
+            ]
+        },
+        "reason": "Added with the emoji rule, which refuses an emoji anywhere in the title; gitlint never saw this sample."
+    },
+    {
+        "label": "a flag and a skin tone count as one emoji each",
+        "message": "docs(readme): add the \ud83c\uddec\ud83c\udde7 English page and a \ud83d\udc4d\ud83c\udffd button\n",
+        "gitlint": null,
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emojis out. Without them the title reads: 'docs(readme): add the English page and a button'"
+                }
+            ]
+        },
+        "reason": "Added with the emoji rule, which refuses an emoji anywhere in the title; gitlint never saw this sample."
+    },
+    {
+        "label": "a stray variation selector is refused like an emoji",
+        "message": "fix(repo): harden\ufe0f the release checks\n",
+        "gitlint": null,
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "Titles no longer use emojis, so take the emoji out. Without it the title reads: 'fix(repo): harden the release checks'"
+                }
+            ]
+        },
+        "reason": "Added with the emoji rule, which refuses an emoji anywhere in the title; gitlint never saw this sample."
+    },
+    {
+        "label": "accented letters anywhere still pass",
+        "message": "fix(repo): tidy the caf\u00e9 menu and the na\u00efve r\u00e9sum\u00e9 text\n",
+        "gitlint": null,
+        "expected": {
+            "passes": true,
+            "problems": []
+        },
+        "reason": "Added with the emoji rule, which refuses an emoji anywhere in the title; gitlint never saw this sample."
+    },
+    {
+        "label": "symbols that are not emoji still pass",
+        "message": "docs(readme): explain the 90\u00b0 turn and the \u2192 arrow in the guide\n",
+        "gitlint": null,
+        "expected": {
+            "passes": true,
+            "problems": []
+        },
+        "reason": "Added with the emoji rule, which refuses an emoji anywhere in the title; gitlint never saw this sample."
+    },
+    {
+        "label": "a zero width joiner inside a word still passes",
+        "message": "docs(readme): explain the \u0d28\u0d4d\u200d spelling in the guide\n",
+        "gitlint": null,
+        "expected": {
+            "passes": true,
+            "problems": []
+        },
+        "reason": "Added with the emoji rule, which refuses an emoji anywhere in the title; gitlint never saw this sample."
+    },
+    {
+        "label": "description of nine code points but fourteen UTF 16 units, in letters",
+        "message": "feat(repo): add \ud835\udc9c\ud835\udc9c\ud835\udc9c\ud835\udc9c\ud835\udc9c\n",
+        "gitlint": null,
+        "expected": {
+            "passes": false,
+            "problems": [
+                {
+                    "rule": "UC1",
+                    "line": null,
+                    "message": "The description must be at least 10 characters long, and this one is 9."
+                }
+            ]
+        },
+        "reason": "Added with the emoji rule, which refuses an emoji anywhere in the title; gitlint never saw this sample."
     }
 ]
