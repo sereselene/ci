@@ -1,0 +1,58 @@
+# Changelog
+
+[Back to the README](README.md)
+
+Every release of `sereselene/ci`, newest first. Each section becomes the notes of its GitHub release when the pull request that bumps the version merges, and the release adds the commit to pin and a link to the full list of changes.
+
+## v1.1.0
+
+### Added
+
+- Shared StyLua, Luacheck and Lua language server configs for Lua 5.4, in `lua/` in the `@sereselene/ci` package. They are the standard for every sereselene repository.
+- A shared `.editorconfig`, and a `.styluaignore` that keeps StyLua out of `node_modules`.
+- Shared VS Code settings, which make StyLua the formatter for Lua with format on save, at the exact version in your `package.json`, and recommend the Lua, StyLua and EditorConfig extensions.
+- Luacheck and the language server both flag `os`, which Lua 5.4 has and the game client lacks.
+- Luacheck and the language server both accept an unused argument that starts with an underscore, such as `_event`.
+- Luacheck shows the code of every warning, such as `(W212)`, so you know what to put in `ignore` or a `files` entry.
+- The language server's own formatter is switched off, so it never competes with StyLua.
+- `sync-lua-config`, which writes `.editorconfig`, `stylua.toml`, `.styluaignore`, `.luarc.json`, `.vscode/settings.json` and `.vscode/extensions.json` from the shared configs. With `--check` it fails when a copy has drifted.
+
+### Upgrading
+
+Pin every `sereselene/ci` reference, and the `@sereselene/ci` development dependency, to this release's commit:
+
+    npm install --save-dev --save-exact --ignore-scripts github:sereselene/ci#9031c97b4b609bd8db3a0fb3f1ce8fd9556272da
+
+`docs/lua-config.md` covers setting up the shared configs, including the `.gitignore` lines that keep anything else in `.vscode` out of your repository. Delete your own `.styluaignore` and `.editorconfig` before the first sync, because it replaces them. Nothing changes until you set them up.
+
+No inputs, outputs or permissions changed.
+
+## v1.0.1
+
+### Fixed
+
+- The commit message checker now refuses an emoji **anywhere** in the title (type, scope or description). v1.0.0 only caught one at the start of the description.
+- The suggested fix removes every emoji and tidies the spaces, so you can use it as it is.
+- Joined emoji, flags, skin tones and keycaps each count as one emoji.
+
+Accented letters and other non emoji text still pass. The copyright, registered and trade mark signs count as emoji under Unicode, so they're refused too.
+
+### Upgrading
+
+Pin every `sereselene/ci` reference to this release's commit. If you check commits locally, move the dev dependency to the same commit:
+
+    npm install --save-dev --save-exact --ignore-scripts github:sereselene/ci#e64ebe5e78098c9f164c31302eeb57d3fefd59c1
+
+No inputs, outputs or permissions changed.
+
+## v1.0.0
+
+First release of the sereselene CI component library.
+
+**Large components:** `pr-title`, `lua-checks`, `tests`, `generated-check`, `release`
+
+**Small components:** `setup-node`, `setup-lua-tools`, `comment-checks-summary`, `label-pull-request`, `test-zips`
+
+Pin by full commit SHA. See the README for inputs, permissions and examples.
+
+Built in pull request #1.

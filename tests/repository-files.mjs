@@ -29,7 +29,11 @@ export const actionPaths = () =>
 
 export const isReusable = (text) => /^ {2}workflow_call:$/m.test(text);
 
-export const largeComponentPaths = () => workflowPaths().filter((path) => isReusable(readText(path)));
+export const INTERNAL_REUSABLE_WORKFLOWS = [".github/workflows/self-test.yml", ".github/workflows/test.yml"];
+
+export const reusableWorkflowPaths = () => workflowPaths().filter((path) => isReusable(readText(path)));
+
+export const largeComponentPaths = () => reusableWorkflowPaths().filter((path) => !INTERNAL_REUSABLE_WORKFLOWS.includes(path));
 
 const indentOf = (line) => line.length - line.trimStart().length;
 

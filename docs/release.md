@@ -15,14 +15,14 @@ The Build job does six things, in order:
 
 The Publish job then creates the GitHub release with those files attached, as a draft unless `draft` is off.
 
-Your commands run with bash in your repository's root, with `RELEASE_TAG` (such as `v0.1.4`) and `RELEASE_VERSION` (such as `0.1.4`) in their environment. In `assets`, `${RELEASE_TAG}` and `${RELEASE_VERSION}` are filled in. Each asset must be a path inside your repository, and no two may share a file name.
+Your commands run with bash in your repository's root, with `RELEASE_TAG` (such as `v0.1.4`) and `RELEASE_VERSION` (such as `0.1.4`) in their environment. In `assets`, `${RELEASE_TAG}` and `${RELEASE_VERSION}` are filled in. Each asset must be a path inside your repository, and no two may share a file name. Leave `assets` out for a release with no files, such as a library used by its commit.
 
 ## Inputs
 
 | Input | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `tag` | string | empty | The release tag. Empty means the tag the workflow runs for. |
-| `assets` | string | required | The files to attach, one path per line |
+| `assets` | string | empty | The files to attach, one path per line. Empty attaches none. |
 | `validate-command` | string | empty | A command that checks the tag before anything is built |
 | `build-command` | string | empty | The command that builds the assets |
 | `notes-command` | string | empty | A command whose output is the release notes. Empty gives no notes. |

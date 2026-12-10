@@ -1,0 +1,112 @@
+name: Release on merge
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: release-on-merge
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  plan:
+    name: Plan the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      tag: ${{ steps.plan.outputs.tag }}
+
+    steps:
+      - name: Check out the merge commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: ./actions/setup-node
+        with:
+          install: "false"
+          cache: "false"
+
+      - name: List the release tags and the published releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh api --paginate "repos/${GH_REPO}/git/matching-refs/tags/v" --jq '.[] | .ref + " " + .object.sha' > "$RUNNER_TEMP/tags.txt"
+          gh api --paginate "repos/${GH_REPO}/releases" --jq '.[] | select(.draft | not) | .tag_name' > "$RUNNER_TEMP/releases.txt"
+
+      - name: Check the version, the tags and the changelog
+        id: plan
+        env:
+          COMMIT: ${{ github.sha }}
+        run: node scripts/release-on-merge.mjs --commit "$COMMIT" --tags "$RUNNER_TEMP/tags.txt" --releases "$RUNNER_TEMP/releases.txt"
+
+  test:
+    name: Test
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test.yml
+
+  self-test:
+    name: Self test
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/self-test.yml
+
+  tag:
+    name: Tag the release
+    needs:
+      - plan
+      - test
+      - self-test
+    if: needs.plan.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      - name: Make the tag at the merge commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          if existing=$(gh api "repos/${GH_REPO}/git/ref/tags/${RELEASE_TAG}" --jq .object.sha 2> /dev/null); then
+            if [ "$existing" = "$COMMIT" ]; then
+              echo "- ${RELEASE_TAG} already points at this commit, from an earlier attempt." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "::error title=Tag not made::${RELEASE_TAG} appeared while this run waited, and points at ${existing}, not ${COMMIT}."
+            echo "- **Failed.** ${RELEASE_TAG} appeared while this run waited, at \`${existing}\`. Nothing was released." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if ! refusal=$(gh api --method POST "repos/${GH_REPO}/git/refs" -f "ref=refs/tags/${RELEASE_TAG}" -f "sha=${COMMIT}" 2>&1 > /dev/null); then
+            echo "::error title=Tag not made::GitHub refused to make ${RELEASE_TAG}: ${refusal}"
+            echo "- **Failed.** GitHub refused to make ${RELEASE_TAG}: ${refusal} The tag ruleset may not let this workflow's token create tags." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "- Made ${RELEASE_TAG} at \`${COMMIT}\`." >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Release
+    needs:
+      - plan
+      - tag
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.plan.outputs.tag }}
+      draft: false
+      install: false
+      notes-command: node scripts/changelog.mjs notes "$RELEASE_VERSION"
