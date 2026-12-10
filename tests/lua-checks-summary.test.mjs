@@ -148,6 +148,33 @@ describe("the Luacheck section", () => {
         );
     });
 
+    test("a problem keeps its code when Luacheck shows codes", () => {
+        const output = [
+            "Checking plugins/core/init.lua                    1 warning",
+            "",
+            "    plugins/core/init.lua:1:7: (W211) unused variable 'unused'",
+            "",
+            "Checking tests/sample_selftest.lua               1 error",
+            "",
+            "    tests/sample_selftest.lua:4:3: (E011) expected 'end' near <eof>",
+            "",
+            "Total: 1 warning / 1 error in 2 files",
+        ].join("\n");
+        assert.deepEqual(luacheckSection(tool({ outcome: "failure", output })), [
+            "#### Luacheck lint: failed",
+            "",
+            "Luacheck found 1 warning and 1 error in 2 files.",
+            "",
+            "`plugins/core/init.lua`:",
+            "",
+            "- line 1, column 7: (W211) unused variable 'unused'",
+            "",
+            "`tests/sample_selftest.lua`:",
+            "",
+            "- line 4, column 3: (E011) expected 'end' near <eof>",
+        ]);
+    });
+
     test("only the first problems are listed, and the rest are counted", () => {
         const output = [...Array.from({ length: ISSUE_LIMIT + 5 }, (_, index) => `    a.lua:${index + 1}:1: unused variable 'x${index}'`), "Total: 25 warnings / 0 errors in 1 file"].join("\n");
         const section = luacheckSection(tool({ outcome: "failure", output })).join("\n");

@@ -109,7 +109,8 @@ describe("standards across every file in the repository", () => {
             "actions/test-zips/action.yml",
             ".github/dependabot.yml",
             ".nvmrc",
-            "tests/fixtures/lua/stylua.toml",
+            "lua/stylua.toml",
+            "lua/luacheck.lua",
             "tests/fixtures/lua/.luacheckrc",
         ]) {
             assert.ok(scanned.includes(expected), `${expected} is scanned for comments`);

@@ -16,6 +16,8 @@ By default StyLua is the exact `@johnnymorganz/stylua-bin` version in your `pack
 
 Luacheck runs on Lua 5.1 through LuaRocks and is cached by version. The Lua version it runs on has nothing to do with the Lua your code targets, which `std` in `.luacheckrc` sets.
 
+If your `.luacheckrc` loads [the shared Lua configs](lua-config.md), it needs `npm ci` to run first. It does by default. It doesn't when you set `stylua-version` or turn `stylua` off, and Luacheck then stops because it can't find the shared file.
+
 ## Inputs
 
 | Input | Type | Default | What it does |

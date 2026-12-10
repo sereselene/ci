@@ -1,0 +1,27 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sumneko/vscode-lua/master/setting/schema.json",
+  "runtime.version": "Lua 5.4",
+  "runtime.builtin": {
+    "os": "disable"
+  },
+  "diagnostics.globals": [
+    "ui",
+    "id",
+    "Event",
+    "Plugin",
+    "PersistentDB",
+    "config",
+    "Player",
+    "SkillType",
+    "prettyui",
+    "PluginShutdown"
+  ],
+  "diagnostics.unusedLocalExclude": [
+    "_*"
+  ],
+  "format.enable": false,
+  "workspace.checkThirdParty": false,
+  "workspace.ignoreDir": [
+    "node_modules"
+  ]
+}
