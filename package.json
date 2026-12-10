@@ -1,6 +1,6 @@
 {
   "name": "@sereselene/ci",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Reusable workflows, composite actions, scripts and Lua configs shared by the sereselene repositories.",
   "license": "MIT",
   "private": true,

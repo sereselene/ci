@@ -4,6 +4,17 @@
 
 Every release of `sereselene/ci`, newest first. Each section becomes the notes of its GitHub release when the pull request that bumps the version merges, and the release adds the commit to pin and a link to the full list of changes.
 
+## v1.2.0
+
+### Added
+
+- Releases of `sereselene/ci` now happen on their own when a pull request that bumps the version merges. The notes come from the new `CHANGELOG.md`, which has every release back to v1.0.0.
+- `assets` in `release.yml` is optional. Leave it out for a release with no files, such as a library used by its commit.
+
+### Upgrading
+
+Callers that pass `assets` see no difference. No outputs or permissions changed, and no input was removed.
+
 ## v1.1.0
 
 ### Added
