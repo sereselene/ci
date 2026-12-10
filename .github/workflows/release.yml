@@ -8,9 +8,9 @@ on:
         type: string
         default: ""
       assets:
-        description: The files to attach, one path per line, relative to the calling repository's root. ${RELEASE_TAG} and ${RELEASE_VERSION} are filled in.
+        description: The files to attach, one path per line, relative to the calling repository's root. Empty attaches none. ${RELEASE_TAG} and ${RELEASE_VERSION} are filled in.
         type: string
-        required: true
+        default: ""
       validate-command:
         description: A command that checks the tag before anything is built. Empty skips it.
         type: string
@@ -131,6 +131,7 @@ jobs:
 
       - name: Collect the release files
         id: files
+        if: inputs.assets != ''
         working-directory: caller
         env:
           ASSETS: ${{ inputs.assets }}
@@ -151,6 +152,7 @@ jobs:
           RELEASE_TAG: ${{ steps.plan.outputs.tag }}
           RELEASE_VERSION: ${{ steps.plan.outputs.version }}
         run: |
+          mkdir -p "$RUNNER_TEMP/release-files/assets"
           notes="$RUNNER_TEMP/release-files/notes.md"
           if [ -z "$COMMAND" ]; then
             : > "$notes"
@@ -205,12 +207,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ needs.build.outputs.tag }}
+          ASSETS: ${{ inputs.assets }}
           DRAFT: ${{ inputs.draft }}
           PRERELEASE: ${{ needs.build.outputs.prerelease }}
         run: |
           shopt -s nullglob
           assets=("$RUNNER_TEMP"/release-files/assets/*)
-          if [ "${#assets[@]}" -eq 0 ]; then
+          if [ -n "$ASSETS" ] && [ "${#assets[@]}" -eq 0 ]; then
             echo "::error::There are no release files to attach."
             exit 1
           fi

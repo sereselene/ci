@@ -21,3 +21,33 @@ jobs:
       contents: read
       pull-requests: write
     uses: ./.github/workflows/pr-title.yml
+
+  release-plan:
+    name: Release plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: ./actions/setup-node
+        with:
+          install: "false"
+          cache: "false"
+
+      - name: List the release tags and the published releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh api --paginate "repos/${GH_REPO}/git/matching-refs/tags/v" --jq '.[] | .ref + " " + .object.sha' > "$RUNNER_TEMP/tags.txt"
+          gh api --paginate "repos/${GH_REPO}/releases" --jq '.[] | select(.draft | not) | .tag_name' > "$RUNNER_TEMP/releases.txt"
+
+      - name: Show what merging would release
+        run: node scripts/release-on-merge.mjs --preview --tags "$RUNNER_TEMP/tags.txt" --releases "$RUNNER_TEMP/releases.txt"

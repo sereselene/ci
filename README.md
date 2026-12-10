@@ -70,4 +70,4 @@ The same package carries the StyLua, Luacheck, Lua language server and VS Code s
 
 ## Contributing
 
-Adding an input, and this repository's own checks, are covered in [docs/contributing.md](docs/contributing.md).
+Adding an input, and this repository's own checks, are covered in [docs/contributing.md](docs/contributing.md). What changed in each release is in [the changelog](CHANGELOG.md).
