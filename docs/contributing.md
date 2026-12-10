@@ -18,5 +18,6 @@ The tests also check this repository against its own standards:
 - `permissions: {}` at the top of every large component, and `persist-credentials: false` on every checkout;
 - the same caller and `ci` checkout pair at the start of every job in every large component;
 - no expressions inside `run:` blocks;
+- the same Lua version, globals and missing libraries in all the [shared Lua configs](lua-config.md);
 - a docs page for every component, describing its inputs, outputs and permissions, with examples that only use inputs that exist;
 - a README under 100 lines whose components table links every component to its page.

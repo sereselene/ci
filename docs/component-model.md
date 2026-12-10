@@ -27,7 +27,7 @@ Always pin by the full 40 character commit SHA of a release tag, never by a bran
 uses: sereselene/ci/.github/workflows/lua-checks.yml@SHA_OF_THE_LATEST_RELEASE
 ```
 
-In the examples, `SHA_OF_THE_LATEST_RELEASE` stands for the commit SHA of the `v1.0.0` tag. Replace it with the real SHA from the release page.
+In the examples, `SHA_OF_THE_LATEST_RELEASE` stands for the commit SHA of the newest release tag. Replace it with the real SHA from the release page.
 
 - **Use one SHA throughout.** Every reference to this repository in your workflows should use the same commit.
 - **Version tags never move.** Each one is an immutable release, so a SHA and its version always match.

@@ -1,50 +1,50 @@
 {
-    "types": [
-        "feat",
-        "fix",
-        "chore",
-        "docs",
-        "refactor",
-        "perf",
-        "test",
-        "ci",
-        "build",
-        "style",
-        "init"
-    ],
-    "scopes": [
-        "widgets",
-        "repo"
-    ],
-    "vagueWords": [
-        "stuff",
-        "wip",
-        "misc",
-        "things",
-        "fix",
-        "update",
-        "changes",
-        "tweak"
-    ],
-    "minimumDescriptionLength": 10,
-    "scopeRestatementAllowance": 20,
-    "issueWords": [
-        "issue"
-    ],
-    "issueWordsCountInBody": false,
-    "titleMaximumLength": 100,
-    "titleMinimumLength": 5,
-    "bodyMinimumLength": 20,
-    "forbiddenTitleWords": [
-        "WIP"
-    ],
-    "trailingPunctuation": "?:!.,;",
-    "skippedTitleStarts": [
-        "Merge",
-        "fixup!",
-        "amend!",
-        "squash!",
-        "Revert"
-    ],
-    "commentCharacter": "#"
+  "types": [
+    "feat",
+    "fix",
+    "chore",
+    "docs",
+    "refactor",
+    "perf",
+    "test",
+    "ci",
+    "build",
+    "style",
+    "init"
+  ],
+  "scopes": [
+    "widgets",
+    "repo"
+  ],
+  "vagueWords": [
+    "stuff",
+    "wip",
+    "misc",
+    "things",
+    "fix",
+    "update",
+    "changes",
+    "tweak"
+  ],
+  "minimumDescriptionLength": 10,
+  "scopeRestatementAllowance": 20,
+  "issueWords": [
+    "issue"
+  ],
+  "issueWordsCountInBody": false,
+  "titleMaximumLength": 100,
+  "titleMinimumLength": 5,
+  "bodyMinimumLength": 20,
+  "forbiddenTitleWords": [
+    "WIP"
+  ],
+  "trailingPunctuation": "?:!.,;",
+  "skippedTitleStarts": [
+    "Merge",
+    "fixup!",
+    "amend!",
+    "squash!",
+    "Revert"
+  ],
+  "commentCharacter": "#"
 }

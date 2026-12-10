@@ -52,7 +52,7 @@ Large components are reusable workflows, whole jobs a job of yours calls. Small 
 
 ## Pinning
 
-Pin every reference to this repository by the full 40 character commit SHA of a release tag, using the same SHA throughout. `SHA_OF_THE_LATEST_RELEASE` in these pages stands for the commit of the `v1.0.0` tag. Dependabot keeps the pins current; the details are in [the component model](docs/component-model.md#pinning).
+Pin every reference to this repository by the full 40 character commit SHA of a release tag, using the same SHA throughout. `SHA_OF_THE_LATEST_RELEASE` in these pages stands for the commit of the newest release tag. Dependabot keeps the pins current; the details are in [the component model](docs/component-model.md#pinning).
 
 ## Tailoring
 
@@ -63,6 +63,10 @@ Pin every reference to this repository by the full 40 character commit SHA of a 
 ## Checking commit messages locally
 
 Add `"@sereselene/ci": "github:sereselene/ci#SHA_OF_THE_LATEST_RELEASE"` to your `devDependencies`, and run `npx --no-install check-commit-message --rules .github/commit-message-rules.json <message file>` from your `commit-msg` hook. A lefthook example is on the [rules file](docs/rules-file.md#checking-commit-messages-locally) page.
+
+## Shared Lua configs
+
+The same package carries the StyLua, Luacheck, Lua language server and VS Code settings every plugin repository uses. Setting them up is covered in [the shared Lua configs](docs/lua-config.md).
 
 ## Contributing
 

@@ -46,7 +46,7 @@ jobs:
     with:
       stylua-paths: tests/fixtures/lua/clean
       luacheck-paths: tests/fixtures/lua/clean
-      stylua-config: tests/fixtures/lua/stylua.toml
+      stylua-config: lua/stylua.toml
       luacheck-config: tests/fixtures/lua/.luacheckrc
       stylua-version: "2.5.2"
       comment: false
@@ -61,7 +61,22 @@ jobs:
     with:
       stylua-paths: tests/fixtures/lua/faulty
       luacheck-paths: tests/fixtures/lua/faulty
-      stylua-config: tests/fixtures/lua/stylua.toml
+      stylua-config: lua/stylua.toml
+      luacheck-config: tests/fixtures/lua/.luacheckrc
+      stylua-version: "2.5.2"
+      comment: false
+      fail-on-problems: false
+
+  lua-missing-library:
+    name: Lua checks on a library the client lacks
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/lua-checks.yml
+    with:
+      stylua-paths: tests/fixtures/lua/missing-library
+      luacheck-paths: tests/fixtures/lua/missing-library
+      stylua-config: lua/stylua.toml
       luacheck-config: tests/fixtures/lua/.luacheckrc
       stylua-version: "2.5.2"
       comment: false
@@ -92,6 +107,7 @@ jobs:
       - title-failing
       - lua-clean
       - lua-faulty
+      - lua-missing-library
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -108,6 +124,8 @@ jobs:
           LUA_CLEAN_LUACHECK: ${{ needs.lua-clean.outputs.luacheck }}
           LUA_FAULTY_STYLUA: ${{ needs.lua-faulty.outputs.stylua }}
           LUA_FAULTY_LUACHECK: ${{ needs.lua-faulty.outputs.luacheck }}
+          LUA_MISSING_LIBRARY_STYLUA: ${{ needs.lua-missing-library.outputs.stylua }}
+          LUA_MISSING_LIBRARY_LUACHECK: ${{ needs.lua-missing-library.outputs.luacheck }}
         run: |
           problems=0
           expect() {
@@ -126,6 +144,8 @@ jobs:
           expect "Luacheck on the clean files" "$LUA_CLEAN_LUACHECK" "success"
           expect "StyLua on the faulty files" "$LUA_FAULTY_STYLUA" "failure"
           expect "Luacheck on the faulty files" "$LUA_FAULTY_LUACHECK" "failure"
+          expect "StyLua on the missing library file" "$LUA_MISSING_LIBRARY_STYLUA" "success"
+          expect "Luacheck on the missing library file" "$LUA_MISSING_LIBRARY_LUACHECK" "failure"
           if [ "$problems" -gt 0 ]; then
             exit 1
           fi

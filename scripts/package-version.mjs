@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { ToolingError, isRunDirectly, runEntryPoint } from "./tooling.mjs";
 
-const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
+export const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
 
 export const exactVersionOf = (packageJson, name, path = "package.json") => {
     const version = packageJson?.devDependencies?.[name] ?? packageJson?.dependencies?.[name];
