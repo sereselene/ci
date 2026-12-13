@@ -1,8 +1,7 @@
+#!/usr/bin/env node
 import { readFileSync } from "node:fs";
 
 import { ToolingError, isRunDirectly, runEntryPoint } from "./tooling.mjs";
-
-export const REPOSITORY_URL = "https://github.com/sereselene/ci";
 
 const SECTION_HEADING = /^## (.*)$/;
 const VERSION_HEADING = /^v(\d+)\.(\d+)\.(\d+)$/;
@@ -66,35 +65,52 @@ const promoted = (lines) => {
     });
 };
 
-export const notesFor = ({ sections, version, commit }) => {
+export const notesFor = ({ sections, version, repositoryUrl, pinnedCommit = null }) => {
     const index = sections.findIndex((section) => section.version === version);
     if (index === -1) {
         throw new ToolingError(`CHANGELOG.md has no v${version} section.`);
     }
     const body = promoted(sections[index].lines).join("\n").trim();
     const previous = sections[index + 1];
-    const history = previous === undefined ? `${REPOSITORY_URL}/commits/v${version}` : `${REPOSITORY_URL}/compare/v${previous.version}...v${version}`;
-    return [
-        body,
-        "",
-        "## Pinning",
-        "",
-        `Pin every \`sereselene/ci\` reference, and the \`@sereselene/ci\` development dependency, to this release's commit, \`${commit}\`:`,
-        "",
-        `    npm install --save-dev --save-exact --ignore-scripts github:sereselene/ci#${commit}`,
-        "",
-        `**Full Changelog**: ${history}`,
-        "",
-    ].join("\n");
+    const history = previous === undefined ? `${repositoryUrl}/commits/v${version}` : `${repositoryUrl}/compare/v${previous.version}...v${version}`;
+    const pinning =
+        pinnedCommit === null
+            ? []
+            : [
+                  "## Pinning",
+                  "",
+                  `Pin every \`sereselene/ci\` reference, and the \`@sereselene/ci\` development dependency, to this release's commit, \`${pinnedCommit}\`:`,
+                  "",
+                  `    npm install --save-dev --save-exact --ignore-scripts github:sereselene/ci#${pinnedCommit}`,
+                  "",
+              ];
+    return [body, "", ...pinning, `**Full Changelog**: ${history}`, ""].join("\n");
 };
+
+const USAGE =
+    "Usage: release-notes <version> [--pinning], with GITHUB_SERVER_URL and GITHUB_REPOSITORY set, and with --pinning the release commit's full SHA in GITHUB_SHA.";
 
 if (isRunDirectly(import.meta.url)) {
     runEntryPoint(() => {
-        const [command, version] = process.argv.slice(2);
-        const commit = process.env.GITHUB_SHA ?? "";
-        if (command !== "notes" || version === undefined || !/^[0-9a-f]{40}$/.test(commit)) {
-            throw new ToolingError("Usage: node changelog.mjs notes <version>, with the release commit's full SHA in GITHUB_SHA.");
+        const [version, ...options] = process.argv.slice(2);
+        const { GITHUB_SERVER_URL: server = "", GITHUB_REPOSITORY: repository = "", GITHUB_SHA: commit = "" } = process.env;
+        const pinning = options.length === 1 && options[0] === "--pinning";
+        if (
+            version === undefined ||
+            (options.length > 0 && !pinning) ||
+            server === "" ||
+            repository === "" ||
+            (pinning && !/^[0-9a-f]{40}$/.test(commit))
+        ) {
+            throw new ToolingError(USAGE);
         }
-        process.stdout.write(notesFor({ sections: parseChangelog(readFileSync("CHANGELOG.md", "utf8")), version, commit }));
+        process.stdout.write(
+            notesFor({
+                sections: parseChangelog(readFileSync("CHANGELOG.md", "utf8")),
+                version,
+                repositoryUrl: `${server}/${repository}`,
+                pinnedCommit: pinning ? commit : null,
+            }),
+        );
     });
 }

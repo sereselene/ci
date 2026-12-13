@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { after, describe, test } from "node:test";
 import { crc32, deflateRawSync } from "node:zlib";
 
-import { filesFrom, findEndRecord, testZip, testZipFiles } from "../scripts/test-zips.mjs";
+import { filesFrom, findEndRecord, readZipEntries, testZip, testZipFiles } from "../scripts/test-zips.mjs";
 import { ToolingError } from "../scripts/tooling.mjs";
 import { repositoryRoot } from "./repository-files.mjs";
 
@@ -67,6 +67,15 @@ const GOOD_ENTRIES = [
 describe("reading a zip back", () => {
     test("a good zip with deflated, stored and folder entries reads back cleanly", () => {
         assert.deepEqual(testZip(makeZip(GOOD_ENTRIES)), { entries: 3, problems: [] });
+    });
+
+    test("each entry that reads back cleanly comes with its name and bytes", () => {
+        const { entryCount, entries, problems } = readZipEntries(makeZip(GOOD_ENTRIES));
+        assert.deepEqual([entryCount, problems], [3, []]);
+        assert.deepEqual(
+            entries.map(({ name, content }) => [name, content.toString()]),
+            GOOD_ENTRIES.map(({ name, content }) => [name, content]),
+        );
     });
 
     test("a zip with a comment after its end record is still found", () => {

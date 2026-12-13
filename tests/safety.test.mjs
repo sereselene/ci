@@ -24,9 +24,12 @@ const LARGE_COMPONENTS = [
     ".github/workflows/generated-check.yml",
     ".github/workflows/lua-checks.yml",
     ".github/workflows/pr-title.yml",
+    ".github/workflows/release-on-merge.yml",
     ".github/workflows/release.yml",
     ".github/workflows/tests.yml",
 ];
+
+const PUSH_TO_DEFAULT_BRANCH = "github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)";
 
 const SMALL_COMPONENTS = [
     "actions/comment-checks-summary/action.yml",
@@ -60,7 +63,7 @@ describe("what the repository holds", () => {
         assert.deepEqual(largeComponentPaths(), LARGE_COMPONENTS);
     });
 
-    test("the only other reusable workflows are the test and self test, which Release on merge calls", () => {
+    test("the only other reusable workflows are the test and self test, which Main calls", () => {
         assert.deepEqual(reusableWorkflowPaths(), [...LARGE_COMPONENTS, ...INTERNAL_REUSABLE_WORKFLOWS].sort());
         for (const path of INTERNAL_REUSABLE_WORKFLOWS) {
             assert.match(readText(path), /^on:\n {2}pull_request:\n {2}workflow_call:\n\n/m, path);
@@ -106,7 +109,7 @@ describe("triggers, secrets and permissions", () => {
         }
     });
 
-    test("in the large components, only the label, comment and publish jobs can write, and each writes only what it needs", () => {
+    test("in the large components, only the label, comment, tag and publish jobs can write, and each writes only what it needs", () => {
         const writers = workflows.flatMap(({ path, text }) =>
             LARGE_COMPONENTS.includes(path)
                 ? jobsOf(text).flatMap((job) => job.lines.filter((line) => /: write$/.test(line)).map((line) => `${path} ${job.id} ${line.trim()}`))
@@ -115,56 +118,65 @@ describe("triggers, secrets and permissions", () => {
         assert.deepEqual(writers.sort(), [
             ".github/workflows/lua-checks.yml comment pull-requests: write",
             ".github/workflows/pr-title.yml label pull-requests: write",
+            ".github/workflows/release-on-merge.yml tag contents: write",
             ".github/workflows/release.yml publish contents: write",
         ]);
     });
 });
 
 describe("releasing on merge", () => {
-    const path = ".github/workflows/release-on-merge.yml";
-    const text = readText(path);
-    const jobs = Object.fromEntries(jobsOf(text).map((job) => [job.id, job.lines.join("\n")]));
+    const jobsIn = (path) => Object.fromEntries(jobsOf(readText(path)).map((job) => [job.id, job.lines.join("\n")]));
+    const main = ".github/workflows/main.yml";
+    const mainJobs = jobsIn(main);
+    const componentJobs = jobsIn(".github/workflows/release-on-merge.yml");
 
-    test("it runs only for a push to main, one run at a time, never cancelling a running one", () => {
+    test("Main runs only for a push to main, one run at a time, never cancelling a running one", () => {
+        const text = readText(main);
         assert.match(text, /^on:\n {2}push:\n {4}branches:\n {6}- main\n\n/m);
         assert.match(text, /^concurrency:\n {2}group: release-on-merge\n {2}cancel-in-progress: false\n\npermissions: \{\}$/m);
     });
 
-    test("only the tag and release jobs write contents, and the self test keeps its pull request grant", () => {
-        const writes = Object.entries(jobs).flatMap(([id, lines]) =>
+    test("in Main, only the release on merge and release calls write contents, and the self test keeps its pull request grant", () => {
+        const writes = Object.entries(mainJobs).flatMap(([id, lines]) =>
             lines
                 .split("\n")
                 .filter((line) => /: write$/.test(line))
                 .map((line) => `${id} ${line.trim()}`),
         );
-        assert.deepEqual(writes, ["self-test pull-requests: write", "tag contents: write", "release contents: write"]);
+        assert.deepEqual(writes, ["self-test pull-requests: write", "release-on-merge contents: write", "release contents: write"]);
     });
 
-    test("no workflow but it and the release component can write contents", () => {
-        const writers = workflows.filter(({ text: workflowText }) => /contents: write/.test(workflowText)).map(({ path: workflow }) => workflow);
-        assert.deepEqual(writers, [path, ".github/workflows/release.yml"]);
+    test("no workflow but Main, the pull request preview and the two release components can write contents", () => {
+        const writers = workflows.filter(({ text }) => /contents: write/.test(text)).map(({ path }) => path);
+        assert.deepEqual(writers, [main, ".github/workflows/pull-request.yml", ".github/workflows/release-on-merge.yml", ".github/workflows/release.yml"]);
     });
 
-    test("the tag waits for the plan, the tests and the self test, and the release waits for the tag", () => {
-        assert.match(jobs.tag, /\n {4}needs:\n {6}- plan\n {6}- test\n {6}- self-test\n {4}if: needs\.plan\.outputs\.release == 'true'\n/);
-        assert.match(jobs.test, /\n {4}uses: \.\/\.github\/workflows\/test\.yml$/);
-        assert.match(jobs["self-test"], /\n {4}uses: \.\/\.github\/workflows\/self-test\.yml$/);
-        assert.match(jobs.release, /\n {4}needs:\n {6}- plan\n {6}- tag\n/);
-        assert.match(jobs.release, /\n {4}uses: \.\/\.github\/workflows\/release\.yml\n/);
-        assert.match(jobs.release, /\n {6}draft: false\n/);
+    test("Main tags only after the tests and the self test, and releases only what was tagged", () => {
+        assert.match(mainJobs.test, /\n {4}uses: \.\/\.github\/workflows\/test\.yml$/);
+        assert.match(mainJobs["self-test"], /\n {4}uses: \.\/\.github\/workflows\/self-test\.yml$/);
+        assert.match(mainJobs["release-on-merge"], /\n {4}needs:\n {6}- test\n {6}- self-test\n/);
+        assert.match(mainJobs["release-on-merge"], /\n {4}uses: \.\/\.github\/workflows\/release-on-merge\.yml$/);
+        assert.match(mainJobs.release, /\n {4}needs:\n {6}- release-on-merge\n {4}if: needs\.release-on-merge\.outputs\.tagged == 'true'\n/);
+        assert.match(mainJobs.release, /\n {4}uses: \.\/\.github\/workflows\/release\.yml\n/);
+        assert.match(mainJobs.release, /\n {6}draft: false\n/);
     });
 
-    test("the tag is made at the merge commit the tests ran on", () => {
-        assert.match(jobs.tag, /COMMIT: \$\{\{ github\.sha \}\}/);
-        assert.match(jobs.tag, /-f "sha=\$\{COMMIT\}"/);
+    test("the Tag job runs only for a push to the default branch, and the plan previews on anything else", () => {
+        assert.ok(componentJobs.tag.includes(`\n    needs:\n      - plan\n    if: ${PUSH_TO_DEFAULT_BRANCH} && needs.plan.outputs.release == 'true'\n`), componentJobs.tag);
+        assert.ok(componentJobs.plan.includes(`\n          MERGING: \${{ ${PUSH_TO_DEFAULT_BRANCH} }}\n`), componentJobs.plan);
+        assert.match(componentJobs.plan, /\n {10}mode=\(--preview\)\n {10}if \[ "\$MERGING" = "true" \]; then\n {12}mode=\(--commit "\$COMMIT"\)\n/);
     });
 
-    test("the pull request check previews the same plan with a read only token", () => {
+    test("the tag is made at the merge commit the checks ran on", () => {
+        assert.match(componentJobs.tag, /COMMIT: \$\{\{ github\.sha \}\}/);
+        assert.match(componentJobs.tag, /-f "sha=\$\{COMMIT\}"/);
+    });
+
+    test("the pull request check previews through the component, whose plan reads with contents: read", () => {
         const preview = jobsOf(readText(".github/workflows/pull-request.yml")).find((job) => job.id === "release-plan");
         assert.ok(preview !== undefined);
-        const lines = preview.lines.join("\n");
-        assert.match(lines, /\n {4}permissions:\n {6}contents: read\n\n/);
-        assert.match(lines, /run: node scripts\/release-on-merge\.mjs --preview /);
+        assert.match(preview.lines.join("\n"), /\n {4}permissions:\n {6}contents: write\n {4}uses: \.\/\.github\/workflows\/release-on-merge\.yml$/);
+        assert.match(componentJobs.plan, /\n {4}permissions:\n {6}contents: read\n/);
     });
 });
 

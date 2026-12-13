@@ -43,6 +43,7 @@ Large components are reusable workflows, whole jobs a job of yours calls. Small 
 | `lua-checks.yml` | large | StyLua and Luacheck, with a summary and a pull request comment | [lua-checks](docs/lua-checks.md) |
 | `tests.yml` | large | Runs your test command | [tests](docs/tests.md) |
 | `generated-check.yml` | large | Fails when generated files are out of date | [generated-check](docs/generated-check.md) |
+| `release-on-merge.yml` | large | Tags your version when a pull request that raises it merges | [release-on-merge](docs/release-on-merge.md) |
 | `release.yml` | large | Checks the tag, builds and tests the files, and creates the GitHub release | [release](docs/release.md) |
 | `setup-node` | small | Node from a version file, with npm ci and a cache when asked | [setup-node](docs/setup-node.md) |
 | `setup-lua-tools` | small | Luacheck with a cache, and a Lua interpreter when asked | [setup-lua-tools](docs/setup-lua-tools.md) |
