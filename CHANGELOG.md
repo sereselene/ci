@@ -4,6 +4,18 @@
 
 Every release of `sereselene/ci`, newest first. Each section becomes the notes of its GitHub release when the pull request that bumps the version merges, and the release adds the commit to pin and a link to the full list of changes.
 
+## v1.3.0
+
+### Added
+
+- `release-on-merge.yml` is now a large component, so any repository can release when a pull request that raises its version merges. Point `version-file` at a `plugin.json` to release a plugin. It plans and tags, and your next job calls `release.yml` when `tagged` is `true`.
+- `bundle-plugin` builds `standalone/<folder>-<version>.zip` from a plugin folder, with `plugin.json`, `main.lua`, `src` and `resources` at the root. The same files always make the same zip, and it's read back before it's kept.
+- `release-notes` prints a version's `CHANGELOG.md` section with a link to what changed, for `notes-command` in `release.yml`.
+
+### Upgrading
+
+Nothing changes until you call `release-on-merge.yml`. The calling job grants `contents: write`, for pull request previews too, and your tag ruleset has to leave Restrict creations off. No input, output or permission of any other component changed.
+
 ## v1.2.0
 
 ### Added
