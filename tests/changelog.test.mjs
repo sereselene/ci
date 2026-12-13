@@ -7,6 +7,8 @@ import { ToolingError } from "../scripts/tooling.mjs";
 import { readText, repositoryRoot } from "./repository-files.mjs";
 
 const COMMIT = "0123456789abcdef0123456789abcdef01234567";
+const CI_URL = "https://github.com/sereselene/ci";
+const PLUGIN_URL = "https://github.com/sereselene/example-plugin";
 
 describe("this repository's CHANGELOG.md", () => {
     const sections = parseChangelog(readText("CHANGELOG.md"));
@@ -21,8 +23,33 @@ describe("this repository's CHANGELOG.md", () => {
 
     test("every section gives release notes", () => {
         for (const { version } of sections) {
-            assert.match(notesFor({ sections, version, commit: COMMIT }), /\*\*Full Changelog\*\*: https:\/\/github\.com\/sereselene\/ci\//, version);
+            assert.match(notesFor({ sections, version, repositoryUrl: CI_URL, pinnedCommit: COMMIT }), /\*\*Full Changelog\*\*: https:\/\/github\.com\/sereselene\/ci\//, version);
         }
+    });
+
+    test("the v1.2.0 notes with pinning are the published v1.2.0 release, byte for byte", () => {
+        const commit = "46e71fe0f35603dd72a1f96028db5bc8200c774a";
+        const published = [
+            "## Added",
+            "",
+            "- Releases of `sereselene/ci` now happen on their own when a pull request that bumps the version merges. " +
+                "The notes come from the new `CHANGELOG.md`, which has every release back to v1.0.0.",
+            "- `assets` in `release.yml` is optional. Leave it out for a release with no files, such as a library used by its commit.",
+            "",
+            "## Upgrading",
+            "",
+            "Callers that pass `assets` see no difference. No outputs or permissions changed, and no input was removed.",
+            "",
+            "## Pinning",
+            "",
+            `Pin every \`sereselene/ci\` reference, and the \`@sereselene/ci\` development dependency, to this release's commit, \`${commit}\`:`,
+            "",
+            `    npm install --save-dev --save-exact --ignore-scripts github:sereselene/ci#${commit}`,
+            "",
+            "**Full Changelog**: https://github.com/sereselene/ci/compare/v1.1.0...v1.2.0",
+            "",
+        ].join("\n");
+        assert.equal(notesFor({ sections, version: "1.2.0", repositoryUrl: CI_URL, pinnedCommit: commit }), published);
     });
 });
 
@@ -60,31 +87,42 @@ describe("reading a changelog", () => {
 describe("writing the release notes", () => {
     const sections = parseChangelog("## v1.1.0\n\n### Added\n\n- A thing.\n\n```\n### kept\n```\n\n## v1.0.0\n\nFirst.\n");
 
-    test("headings move up a level, outside code fences, and the commit and full changelog follow", () => {
-        const notes = notesFor({ sections, version: "1.1.0", commit: COMMIT });
+    test("headings move up a level, outside code fences, and with pinning the commit and full changelog follow", () => {
+        const notes = notesFor({ sections, version: "1.1.0", repositoryUrl: CI_URL, pinnedCommit: COMMIT });
         assert.match(notes, /^## Added\n\n- A thing\.\n\n```\n### kept\n```\n\n## Pinning\n/);
         assert.match(notes, new RegExp(`github:sereselene/ci#${COMMIT}\\n`));
         assert.match(notes, /\*\*Full Changelog\*\*: https:\/\/github\.com\/sereselene\/ci\/compare\/v1\.0\.0\.\.\.v1\.1\.0\n$/);
     });
 
-    test("the first release links to its commits, and a missing version is refused", () => {
-        assert.match(notesFor({ sections, version: "1.0.0", commit: COMMIT }), /ci\/commits\/v1\.0\.0\n$/);
-        assert.throws(() => notesFor({ sections, version: "1.2.0", commit: COMMIT }), /has no v1\.2\.0 section/);
+    test("without pinning there is no Pinning section, and the link goes to the repository the notes are for", () => {
+        const notes = notesFor({ sections, version: "1.1.0", repositoryUrl: PLUGIN_URL });
+        assert.equal(notes, "## Added\n\n- A thing.\n\n```\n### kept\n```\n\n**Full Changelog**: https://github.com/sereselene/example-plugin/compare/v1.0.0...v1.1.0\n");
     });
 
-    test("run as a process it prints the notes, and needs the commit in GITHUB_SHA", () => {
+    test("the first release links to its commits, and a missing version is refused", () => {
+        assert.match(notesFor({ sections, version: "1.0.0", repositoryUrl: PLUGIN_URL }), /example-plugin\/commits\/v1\.0\.0\n$/);
+        assert.throws(() => notesFor({ sections, version: "1.2.0", repositoryUrl: PLUGIN_URL }), /has no v1\.2\.0 section/);
+    });
+
+    test("run as a process it prints the notes for the repository it runs in, and needs the commit in GITHUB_SHA only with --pinning", () => {
         const version = JSON.parse(readText("package.json")).version;
-        const run = (sha) =>
-            spawnSync(process.execPath, ["scripts/changelog.mjs", "notes", version], {
+        const run = (args, environment) =>
+            spawnSync(process.execPath, ["scripts/changelog.mjs", version, ...args], {
                 cwd: repositoryRoot,
                 encoding: "utf8",
-                env: { ...process.env, GITHUB_SHA: sha },
+                env: { ...process.env, GITHUB_SERVER_URL: "https://github.com", GITHUB_REPOSITORY: "sereselene/example-plugin", GITHUB_SHA: "", ...environment },
             });
-        const good = run(COMMIT);
-        assert.equal(good.status, 0, good.stderr);
-        assert.match(good.stdout, new RegExp(`#${COMMIT}\\n`));
-        const bad = run("");
-        assert.equal(bad.status, 1);
-        assert.match(bad.stderr, /Usage: node changelog\.mjs notes <version>/);
+        const pinned = run(["--pinning"], { GITHUB_REPOSITORY: "sereselene/ci", GITHUB_SHA: COMMIT });
+        assert.equal(pinned.status, 0, pinned.stderr);
+        assert.match(pinned.stdout, new RegExp(`#${COMMIT}\\n\\n\\*\\*Full Changelog\\*\\*: ${CI_URL}/compare/`));
+        const plain = run([], {});
+        assert.equal(plain.status, 0, plain.stderr);
+        assert.doesNotMatch(plain.stdout, /Pinning|github\.com\/sereselene\/ci/);
+        assert.match(plain.stdout, new RegExp(`\\*\\*Full Changelog\\*\\*: ${PLUGIN_URL}/compare/`));
+        for (const [args, environment] of [[["--pinning"], {}], [["--pin"], {}], [[], { GITHUB_REPOSITORY: "" }]]) {
+            const refused = run(args, environment);
+            assert.equal(refused.status, 1);
+            assert.match(refused.stderr, /Usage: release-notes <version> \[--pinning\]/);
+        }
     });
 });

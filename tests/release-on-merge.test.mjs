@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, test } from "node:test";
@@ -16,7 +16,8 @@ const TAGS = [
     { name: "v1.1.0", sha: OLDER },
 ];
 const RELEASED = new Set(["v1.0.0", "v1.1.0"]);
-const plan = (changes = {}) => planMergeRelease({ version: "1.2.0", tags: TAGS, released: RELEASED, commit: MERGE, changelog: CHANGELOG, ...changes });
+const plan = (changes = {}) =>
+    planMergeRelease({ versionFile: "package.json", version: "1.2.0", tags: TAGS, released: RELEASED, commit: MERGE, changelog: CHANGELOG, ...changes });
 const failure = (result) => result.rows.at(-1).result;
 
 const workRoot = mkdtempSync(join(tmpdir(), "release-on-merge-"));
@@ -28,7 +29,13 @@ describe("deciding what a merge releases", () => {
         assert.equal(result.outcome, "release");
         assert.deepEqual([result.tag, result.version, result.release], ["v1.2.0", "1.2.0", true]);
         assert.ok(result.rows.every(({ result: row }) => row.startsWith("Passed")));
-        assert.match(result.message, /^Tagging v1\.2\.0 at `aaaaaaaaaaaa` once the tests and self test pass/);
+        assert.equal(result.message, "Tagging v1.2.0 at `aaaaaaaaaaaa`, then releasing it.");
+    });
+
+    test("the messages name the version file the version came from", () => {
+        const versionFile = "plugins/example/plugin.json";
+        assert.match(failure(plan({ versionFile, version: "1.2" })), /^\*\*Failed\.\*\* plugins\/example\/plugin\.json's version is `1\.2`/);
+        assert.equal(plan({ versionFile, version: "1.1.0" }).message, "plugins/example/plugin.json is still at 1.1.0, which v1.1.0 released, so this merge releases nothing.");
     });
 
     test("a merge that leaves the version alone releases nothing, and passes", () => {
@@ -82,7 +89,7 @@ describe("deciding what a merge releases", () => {
     });
 
     test("a preview never checks for half done releases, and says what merging would do", () => {
-        assert.match(plan({ preview: true, released: new Set() }).message, /^Merging this pull request releases v1\.2\.0/);
+        assert.equal(plan({ preview: true, released: new Set() }).message, "Merging this pull request releases v1.2.0, once the checks on main pass.");
         assert.match(plan({ preview: true, version: "1.1.0" }).message, /doesn't change the version/);
         assert.equal(plan({ preview: true, version: "1.0.5" }).message, "Merging this pull request would release nothing. Fix it here first.");
     });
@@ -105,20 +112,35 @@ describe("reading the lists from the API, and the summary", () => {
 });
 
 describe("the script run as a process, the way the workflow runs it", () => {
-    const run = (name, args) => {
+    const run = (name, args, { cwd = repositoryRoot, tags = `refs/tags/v1.0.0 ${OLDER}\n`, releases = "v1.0.0\n" } = {}) => {
         const output = join(workRoot, `${name}-output.txt`);
         writeFileSync(output, "");
-        writeFileSync(join(workRoot, "tags.txt"), `refs/tags/v1.0.0 ${OLDER}\n`);
-        writeFileSync(join(workRoot, "releases.txt"), "v1.0.0\n");
+        writeFileSync(join(workRoot, "tags.txt"), tags);
+        writeFileSync(join(workRoot, "releases.txt"), releases);
         const result = spawnSync(
             process.execPath,
-            ["scripts/release-on-merge.mjs", ...args, "--tags", join(workRoot, "tags.txt"), "--releases", join(workRoot, "releases.txt")],
-            { cwd: repositoryRoot, encoding: "utf8", env: { ...process.env, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: "" } },
+            [join(repositoryRoot, "scripts/release-on-merge.mjs"), ...args, "--tags", join(workRoot, "tags.txt"), "--releases", join(workRoot, "releases.txt")],
+            { cwd, encoding: "utf8", env: { ...process.env, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: "" } },
         );
         return { ...result, output: readFileSync(output, "utf8") };
     };
 
-    test("it reads this repository's package.json and CHANGELOG.md, and writes the outputs", () => {
+    test("a plugin.json at 1.0.0 with a v1.0.0 changelog section, in a repository with no tags, releases v1.0.0", () => {
+        const plugin = join(workRoot, "plugin-repository");
+        mkdirSync(join(plugin, "plugins/example"), { recursive: true });
+        writeFileSync(join(plugin, "plugins/example/plugin.json"), '{ "name": "Example", "version": "1.0.0" }\n');
+        writeFileSync(join(plugin, "CHANGELOG.md"), "# Changelog\n\n## v1.0.0\n\n### Added\n\n- The first release.\n");
+        const options = { cwd: plugin, tags: "", releases: "" };
+        const result = run("plugin", ["--version-file", "plugins/example/plugin.json", "--commit", MERGE], options);
+        assert.equal(result.status, 0, result.stderr);
+        assert.equal(result.output, "release=true\ntag=v1.0.0\nversion=1.0.0\n");
+        assert.match(result.stdout, /\| The version is higher than the newest tag \| Passed\. There are no release tags yet\. \|/);
+        const missing = run("missing", ["--version-file", "plugins/missing/plugin.json", "--preview"], options);
+        assert.equal(missing.status, 1);
+        assert.match(missing.stdout, /plugins\/missing\/plugin\.json's version is `missing`/);
+    });
+
+    test("with no --version-file it reads this repository's package.json and CHANGELOG.md, and writes the outputs", () => {
         const result = run("release", ["--commit", MERGE]);
         assert.equal(result.status, 0, result.stderr);
         const version = JSON.parse(readFileSync(join(repositoryRoot, "package.json"), "utf8")).version;

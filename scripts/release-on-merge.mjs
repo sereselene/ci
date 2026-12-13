@@ -18,7 +18,7 @@ export const readNameList = (text) => new Set(text.split(/\r?\n/).map((line) => 
 
 const short = (sha) => `\`${sha.slice(0, 12)}\``;
 
-export const planMergeRelease = ({ version, tags, released, commit, changelog, preview = false }) => {
+export const planMergeRelease = ({ versionFile, version, tags, released, commit, changelog, preview = false }) => {
     const rows = [];
     const result = (outcome, message, extra = {}) => ({ outcome, message, rows, release: outcome === "release", ...extra });
     const refuse = (check, detail, ending = null) => {
@@ -33,7 +33,7 @@ export const planMergeRelease = ({ version, tags, released, commit, changelog, p
     if (typeof version !== "string" || !EXACT_VERSION.test(version)) {
         return refuse(
             "The version is plain X.Y.Z",
-            `package.json's version is \`${version ?? "missing"}\`, and a release needs a plain version such as 1.2.0, with no prerelease or build part.`,
+            `${versionFile}'s version is \`${version ?? "missing"}\`, and a release needs a plain version such as 1.2.0, with no prerelease or build part.`,
         );
     }
     pass("The version is plain X.Y.Z", version);
@@ -59,10 +59,10 @@ export const planMergeRelease = ({ version, tags, released, commit, changelog, p
         .sort((first, second) => compareVersions(second.name.slice(1), first.name.slice(1)))[0];
     const existing = tags.find(({ name }) => name === tag);
     if (existing !== undefined && released.has(tag) && newest?.name === tag) {
-        rows.push({ check: "The version is new", result: `No. package.json is still at ${version}, which ${tag} released.` });
+        rows.push({ check: "The version is new", result: `No. ${versionFile} is still at ${version}, which ${tag} released.` });
         const message = preview
             ? "This pull request doesn't change the version, so merging it releases nothing."
-            : `package.json is still at ${version}, which ${tag} released, so this merge releases nothing.`;
+            : `${versionFile} is still at ${version}, which ${tag} released, so this merge releases nothing.`;
         return result("unchanged", message);
     }
     if (existing !== undefined && (preview || existing.sha !== commit)) {
@@ -97,8 +97,8 @@ export const planMergeRelease = ({ version, tags, released, commit, changelog, p
     pass("CHANGELOG.md has a section for it");
 
     const message = preview
-        ? `Merging this pull request releases ${tag}, once the tests and self test pass on main.`
-        : `Tagging ${tag} at ${short(commit)} once the tests and self test pass, then releasing it.`;
+        ? `Merging this pull request releases ${tag}, once the checks on main pass.`
+        : `Tagging ${tag} at ${short(commit)}, then releasing it.`;
     return result("release", message, { tag, version });
 };
 
@@ -114,23 +114,25 @@ export const summaryLines = (plan) => [
     plan.outcome === "refused" ? `**${plan.message}**` : plan.message,
 ];
 
+const USAGE = "Usage: node release-on-merge.mjs [--version-file <file>] --tags <file> --releases <file> (--commit <sha> | --preview)";
+
 const readArguments = (args) => {
-    const parsed = { preview: false };
+    const parsed = { preview: false, versionFile: "package.json" };
     for (let position = 0; position < args.length; position += 1) {
         const flag = args[position];
         if (flag === "--preview") {
             parsed.preview = true;
             continue;
         }
-        const key = { "--commit": "commit", "--tags": "tags", "--releases": "releases" }[flag];
+        const key = { "--version-file": "versionFile", "--commit": "commit", "--tags": "tags", "--releases": "releases" }[flag];
         if (key === undefined || position + 1 >= args.length) {
-            throw new ToolingError("Usage: node release-on-merge.mjs --tags <file> --releases <file> (--commit <sha> | --preview)");
+            throw new ToolingError(USAGE);
         }
         parsed[key] = args[position + 1];
         position += 1;
     }
     if (parsed.tags === undefined || parsed.releases === undefined || (!parsed.preview && !/^[0-9a-f]{40}$/.test(parsed.commit ?? ""))) {
-        throw new ToolingError("Usage: node release-on-merge.mjs --tags <file> --releases <file> (--commit <sha> | --preview)");
+        throw new ToolingError(USAGE);
     }
     return parsed;
 };
@@ -153,14 +155,15 @@ const readRequired = (path) => {
 
 if (isRunDirectly(import.meta.url)) {
     runEntryPoint(() => {
-        const { commit, tags, releases, preview } = readArguments(process.argv.slice(2));
+        const { versionFile, commit, tags, releases, preview } = readArguments(process.argv.slice(2));
         let version;
         try {
-            version = JSON.parse(readFileSync("package.json", "utf8")).version;
+            version = JSON.parse(readFileSync(versionFile, "utf8")).version;
         } catch {
             version = undefined;
         }
         const plan = planMergeRelease({
+            versionFile,
             version,
             tags: readTagList(readRequired(tags)),
             released: readNameList(readRequired(releases)),

@@ -1,0 +1,5 @@
+{
+  "name": "Example Plugin",
+  "version": "1.2.3",
+  "description": "Only name and version are read."
+}

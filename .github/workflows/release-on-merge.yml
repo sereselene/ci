@@ -1,19 +1,32 @@
 name: Release on merge
 
 on:
-  push:
-    branches:
-      - main
-
-concurrency:
-  group: release-on-merge
-  cancel-in-progress: false
+  workflow_call:
+    inputs:
+      version-file:
+        description: The JSON file whose version is released, relative to the calling repository's root.
+        type: string
+        default: package.json
+      node-version-file:
+        description: The calling repository's Node version file.
+        type: string
+        default: .nvmrc
+    outputs:
+      tagged:
+        description: true when the release tag is at this commit, so the release can go ahead.
+        value: ${{ jobs.tag.outputs.tagged }}
+      tag:
+        description: The release tag, such as v1.2.0.
+        value: ${{ jobs.plan.outputs.tag }}
+      version:
+        description: The version in the tag, without its v.
+        value: ${{ jobs.plan.outputs.version }}
 
 permissions: {}
 
 jobs:
   plan:
-    name: Plan the release
+    name: Plan
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -21,16 +34,28 @@ jobs:
     outputs:
       release: ${{ steps.plan.outputs.release }}
       tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
 
     steps:
-      - name: Check out the merge commit
+      - name: Check out the calling repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          path: caller
+          persist-credentials: false
+
+      - name: Check out the components at the called commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: ci
           persist-credentials: false
 
       - name: Set up Node
-        uses: ./actions/setup-node
+        uses: ./ci/actions/setup-node
         with:
+          working-directory: caller
+          node-version-file: ${{ inputs.node-version-file }}
           install: "false"
           cache: "false"
 
@@ -44,37 +69,47 @@ jobs:
 
       - name: Check the version, the tags and the changelog
         id: plan
+        working-directory: caller
         env:
+          VERSION_FILE: ${{ inputs.version-file }}
+          MERGING: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
           COMMIT: ${{ github.sha }}
-        run: node scripts/release-on-merge.mjs --commit "$COMMIT" --tags "$RUNNER_TEMP/tags.txt" --releases "$RUNNER_TEMP/releases.txt"
-
-  test:
-    name: Test
-    permissions:
-      contents: read
-    uses: ./.github/workflows/test.yml
-
-  self-test:
-    name: Self test
-    permissions:
-      contents: read
-      pull-requests: write
-    uses: ./.github/workflows/self-test.yml
+        run: |
+          mode=(--preview)
+          if [ "$MERGING" = "true" ]; then
+            mode=(--commit "$COMMIT")
+          fi
+          node ../ci/scripts/release-on-merge.mjs --version-file "$VERSION_FILE" "${mode[@]}" --tags "$RUNNER_TEMP/tags.txt" --releases "$RUNNER_TEMP/releases.txt"
 
   tag:
-    name: Tag the release
+    name: Tag
     needs:
       - plan
-      - test
-      - self-test
-    if: needs.plan.outputs.release == 'true'
+    if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && needs.plan.outputs.release == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
+    outputs:
+      tagged: ${{ steps.tag.outputs.tagged }}
 
     steps:
+      - name: Check out the calling repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: caller
+          persist-credentials: false
+
+      - name: Check out the components at the called commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: ci
+          persist-credentials: false
+
       - name: Make the tag at the merge commit
+        id: tag
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -84,6 +119,7 @@ jobs:
           if existing=$(gh api "repos/${GH_REPO}/git/ref/tags/${RELEASE_TAG}" --jq .object.sha 2> /dev/null); then
             if [ "$existing" = "$COMMIT" ]; then
               echo "- ${RELEASE_TAG} already points at this commit, from an earlier attempt." >> "$GITHUB_STEP_SUMMARY"
+              echo "tagged=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             echo "::error title=Tag not made::${RELEASE_TAG} appeared while this run waited, and points at ${existing}, not ${COMMIT}."
@@ -96,17 +132,4 @@ jobs:
             exit 1
           fi
           echo "- Made ${RELEASE_TAG} at \`${COMMIT}\`." >> "$GITHUB_STEP_SUMMARY"
-
-  release:
-    name: Release
-    needs:
-      - plan
-      - tag
-    permissions:
-      contents: write
-    uses: ./.github/workflows/release.yml
-    with:
-      tag: ${{ needs.plan.outputs.tag }}
-      draft: false
-      install: false
-      notes-command: node scripts/changelog.mjs notes "$RELEASE_VERSION"
+          echo "tagged=true" >> "$GITHUB_OUTPUT"

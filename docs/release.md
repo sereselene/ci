@@ -17,6 +17,8 @@ The Publish job then creates the GitHub release with those files attached, as a 
 
 Your commands run with bash in your repository's root, with `RELEASE_TAG` (such as `v0.1.4`) and `RELEASE_VERSION` (such as `0.1.4`) in their environment. In `assets`, `${RELEASE_TAG}` and `${RELEASE_VERSION}` are filled in. Each asset must be a path inside your repository, and no two may share a file name. Leave `assets` out for a release with no files, such as a library used by its commit.
 
+To release when a version bump merges instead of on a tag push, call this after [`release-on-merge.yml`](release-on-merge.md). Its example releases a plugin, with the zip built by [`bundle-plugin`](bundle-plugin.md).
+
 ## Inputs
 
 | Input | Type | Default | What it does |

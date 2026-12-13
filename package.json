@@ -9,7 +9,9 @@
     "node": ">=22.12.0"
   },
   "bin": {
+    "bundle-plugin": "scripts/bundle-plugin.mjs",
     "check-commit-message": "scripts/check-commit-message.mjs",
+    "release-notes": "scripts/changelog.mjs",
     "sync-lua-config": "scripts/sync-lua-config.mjs"
   },
   "files": [

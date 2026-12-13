@@ -178,10 +178,12 @@ describe("the entry run as a process, the way the hook and the workflow run it",
 });
 
 describe("the package's bin entries", () => {
-    test("they point at the checker and the Lua config sync, which start with a shebang so npm can link them", () => {
+    test("every bin points at its script, which starts with a shebang so npm can link it", () => {
         const packageJson = JSON.parse(readFileSync(join(repositoryRoot, "package.json"), "utf8"));
         assert.deepEqual(packageJson.bin, {
+            "bundle-plugin": "scripts/bundle-plugin.mjs",
             "check-commit-message": "scripts/check-commit-message.mjs",
+            "release-notes": "scripts/changelog.mjs",
             "sync-lua-config": "scripts/sync-lua-config.mjs",
         });
         for (const path of Object.values(packageJson.bin)) {

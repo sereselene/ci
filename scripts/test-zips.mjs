@@ -68,16 +68,17 @@ const entryContent = (buffer, entry) => {
     }
 };
 
-export const testZip = (buffer) => {
+export const readZipEntries = (buffer) => {
     const endRecord = buffer.length >= END_RECORD_SIZE ? findEndRecord(buffer) : -1;
     if (endRecord === -1) {
-        return { entries: 0, problems: ["It has no end of central directory record, so it is not a zip or it is cut short."] };
+        return { entryCount: 0, entries: [], problems: ["It has no end of central directory record, so it is not a zip or it is cut short."] };
     }
     const entryCount = buffer.readUInt16LE(endRecord + 10);
     const directoryOffset = buffer.readUInt32LE(endRecord + 16);
     if (entryCount === 0xffff || directoryOffset === 0xffffffff) {
-        return { entries: 0, problems: ["It is a zip64 archive, which this check does not read."] };
+        return { entryCount: 0, entries: [], problems: ["It is a zip64 archive, which this check does not read."] };
     }
+    const entries = [];
     const problems = [];
     let offset = directoryOffset;
     for (let index = 0; index < entryCount; index += 1) {
@@ -94,8 +95,15 @@ export const testZip = (buffer) => {
             problems.push(`${entry.name} reads back as ${content.length} bytes, and the zip records ${entry.size}.`);
         } else if (crc32(content) >>> 0 !== entry.crc) {
             problems.push(`${entry.name} reads back with CRC ${hex(crc32(content) >>> 0)}, and the zip records ${hex(entry.crc)}.`);
+        } else {
+            entries.push({ name: entry.name, content });
         }
     }
+    return { entryCount, entries, problems };
+};
+
+export const testZip = (buffer) => {
+    const { entryCount, problems } = readZipEntries(buffer);
     return { entries: entryCount, problems };
 };
 
