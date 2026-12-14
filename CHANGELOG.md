@@ -4,6 +4,25 @@
 
 Every release of `sereselene/ci`, newest first. Each section becomes the notes of its GitHub release when the pull request that bumps the version merges, and the release adds the commit to pin and a link to the full list of changes.
 
+## v1.4.0
+
+### Added
+
+- StyLua's settings live in the Lua section of the shared `.editorconfig`, which StyLua reads when there's no `stylua.toml`. A bare `stylua .`, format on save and CI all agree, even before `npm install`.
+- The language server's settings live in the shared `.vscode/settings.json`, under `Lua.`, along with your `--global` names.
+- A shared `.gitattributes`, which `sync-lua-config` writes too.
+- `lefthook/hooks.yml`, the shared `commit-msg` and `pre-commit` hooks, for `extends` in your `.config/lefthook.yml`.
+- `stylua-config` and `luacheck-config` in `lua-checks.yml` default to empty. StyLua then finds `stylua.toml` or `.editorconfig` itself, Luacheck uses your `.luacheckrc` if you have one and the shared config otherwise, and the summary names the config each one used.
+- `node-version-file` defaults to empty everywhere, which uses `.nvmrc` if you have one and `package.json` otherwise, so an exact version in `devEngines` can replace `.nvmrc`.
+
+### Upgrading
+
+If you have a `stylua.toml`, `.luacheckrc` or `.nvmrc`, it's used as before, and so is any input you pass. No input, output or permission was removed.
+
+`sync-lua-config` no longer writes `stylua.toml`, `.styluaignore` or `.luarc.json`, and deletes them when it finds them, because they'd override the shared settings. Its check fails while any of them is there, so run `npm run lua-config` and commit what it changes. `lua/stylua.toml`, `lua/styluaignore` and `lua/luarc.json` are gone from the package.
+
+`docs/lua-config.md` has the `package.json` lines, and `docs/hooks.md` the `.config/lefthook.yml`, for clearing the rest out of your root.
+
 ## v1.3.0
 
 ### Added
