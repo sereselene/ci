@@ -11,7 +11,7 @@ Sets up Node from your version file, installs your npm dependencies, and runs yo
 | Input | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `command` | string | `npm test` | The command that runs the tests |
-| `node-version-file` | string | `.nvmrc` | Your Node version file |
+| `node-version-file` | string | empty | Your Node version file. Empty uses `.nvmrc` if you have one, and `package.json` otherwise. |
 | `install` | boolean | `true` | Install the npm dependencies with `npm ci` first |
 | `lua-version` | string | empty | A Lua interpreter to install as `lua<version>`: `5.1`, `5.2`, `5.3` or `5.4` |
 

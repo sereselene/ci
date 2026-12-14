@@ -2,5 +2,29 @@
   "[lua]": {
     "editor.defaultFormatter": "JohnnyMorganz.stylua",
     "editor.formatOnSave": true
-  }
+  },
+  "Lua.runtime.version": "Lua 5.4",
+  "Lua.runtime.builtin": {
+    "os": "disable"
+  },
+  "Lua.diagnostics.globals": [
+    "ui",
+    "id",
+    "Event",
+    "Plugin",
+    "PersistentDB",
+    "config",
+    "Player",
+    "SkillType",
+    "prettyui",
+    "PluginShutdown"
+  ],
+  "Lua.diagnostics.unusedLocalExclude": [
+    "_*"
+  ],
+  "Lua.format.enable": false,
+  "Lua.workspace.checkThirdParty": false,
+  "Lua.workspace.ignoreDir": [
+    "node_modules"
+  ]
 }

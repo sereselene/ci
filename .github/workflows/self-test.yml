@@ -44,7 +44,6 @@ jobs:
     with:
       stylua-paths: tests/fixtures/lua/clean
       luacheck-paths: tests/fixtures/lua/clean
-      stylua-config: lua/stylua.toml
       luacheck-config: tests/fixtures/lua/.luacheckrc
       stylua-version: "2.5.2"
       comment: false
@@ -59,7 +58,6 @@ jobs:
     with:
       stylua-paths: tests/fixtures/lua/faulty
       luacheck-paths: tests/fixtures/lua/faulty
-      stylua-config: lua/stylua.toml
       luacheck-config: tests/fixtures/lua/.luacheckrc
       stylua-version: "2.5.2"
       comment: false
@@ -74,7 +72,6 @@ jobs:
     with:
       stylua-paths: tests/fixtures/lua/missing-library
       luacheck-paths: tests/fixtures/lua/missing-library
-      stylua-config: lua/stylua.toml
       luacheck-config: tests/fixtures/lua/.luacheckrc
       stylua-version: "2.5.2"
       comment: false

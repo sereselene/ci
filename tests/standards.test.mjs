@@ -109,7 +109,7 @@ describe("standards across every file in the repository", () => {
             "actions/test-zips/action.yml",
             ".github/dependabot.yml",
             ".nvmrc",
-            "lua/stylua.toml",
+            "lefthook/hooks.yml",
             "lua/luacheck.lua",
             "tests/fixtures/lua/.luacheckrc",
         ]) {

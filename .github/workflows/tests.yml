@@ -8,9 +8,9 @@ on:
         type: string
         default: npm test
       node-version-file:
-        description: The calling repository's Node version file.
+        description: The calling repository's Node version file. Empty uses .nvmrc when there is one, and package.json otherwise.
         type: string
-        default: .nvmrc
+        default: ""
       install:
         description: Install the npm dependencies with npm ci first.
         type: boolean

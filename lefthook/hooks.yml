@@ -1,0 +1,13 @@
+commit-msg:
+  commands:
+    commit-message:
+      run: node node_modules/@sereselene/ci/scripts/check-commit-message.mjs --rules .github/commit-message-rules.json {1}
+
+pre-commit:
+  commands:
+    stylua:
+      glob: "*.lua"
+      run: npx stylua --check {staged_files}
+    luacheck:
+      glob: "*.lua"
+      run: luacheck --config node_modules/@sereselene/ci/lua/luacheck.lua {staged_files}

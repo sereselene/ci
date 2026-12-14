@@ -12,7 +12,7 @@ Runs a command that generates files, or checks them itself. With `diff-paths`, t
 | --- | --- | --- | --- |
 | `command` | string | required | The command that generates or checks the files |
 | `diff-paths` | string | empty | Files and folders the command writes, separated by spaces |
-| `node-version-file` | string | `.nvmrc` | Your Node version file |
+| `node-version-file` | string | empty | Your Node version file. Empty uses `.nvmrc` if you have one, and `package.json` otherwise. |
 | `install` | boolean | `true` | Install the npm dependencies with `npm ci` first |
 
 ## Outputs

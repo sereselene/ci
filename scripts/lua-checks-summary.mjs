@@ -40,9 +40,12 @@ const rawOutputLines = (tool, output) => {
     return [`${tool} failed without naming anything to fix, so it probably could not read a file. Its output:`, "", ...shown];
 };
 
+const styluaFixCommand = (config, targets) =>
+    code(["npx stylua", ...(["", ".editorconfig"].includes(config) ? [] : ["--config-path", config]), targets].join(" "));
+
 export const styluaSection = ({ enabled, outcome, output, config, paths }) => {
     if (outcome === "success") {
-        return ["#### StyLua formatting: passed", "", `StyLua checked ${code(paths)} with ${code(config)}.`];
+        return ["#### StyLua formatting: passed", "", `StyLua checked ${code(paths)} with ${config === "" ? "its defaults" : code(config)}.`];
     }
     if (outcome !== "failure") {
         return ["#### StyLua formatting: not run", "", ...notRunLines("StyLua", enabled)];
@@ -56,9 +59,9 @@ export const styluaSection = ({ enabled, outcome, output, config, paths }) => {
     }
     section.push(`Files needing formatting (${files.length}):`, "", ...files.map((file) => `- ${code(file)}`), "");
     if (files.length <= FILES_TO_FIX_ONE_BY_ONE) {
-        section.push(`Run ${code(`npx stylua --config-path ${config} ${files.join(" ")}`)} to fix just these files.`);
+        section.push(`Run ${styluaFixCommand(config, files.join(" "))} to fix just these files.`);
     } else {
-        section.push(`Run ${code(`npx stylua --config-path ${config} ${paths}`)} to fix every file StyLua checks.`);
+        section.push(`Run ${styluaFixCommand(config, paths)} to fix every file StyLua checks.`);
     }
     const diff = outputLines(output);
     section.push("", "<details><summary>Show the formatting diff</summary>", "", `${FENCE}diff`, ...diff.slice(0, DIFF_LINE_LIMIT), FENCE);
