@@ -1,21 +1,30 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, beforeEach, describe, test } from "node:test";
 
-import { USAGE, luarcWith, splitArguments, styluaVersionIn, vscodeSettingsWith } from "../scripts/sync-lua-config.mjs";
+import { USAGE, splitArguments, styluaVersionIn, vscodeSettingsWith } from "../scripts/sync-lua-config.mjs";
 import { listFiles, readText, repositoryRoot } from "./repository-files.mjs";
 
 const SCRIPT = join(repositoryRoot, "scripts", "sync-lua-config.mjs");
-const sharedStylua = readText("lua/stylua.toml");
-const sharedLuarc = readText("lua/luarc.json");
 const sharedLuacheck = readText("lua/luacheck.lua");
 const sharedVscodeSettings = readText("lua/vscode-settings.json");
 const sharedVscodeExtensions = readText("lua/vscode-extensions.json");
-const sharedStyluaIgnore = readText("lua/styluaignore");
 const sharedEditorconfig = readText("lua/editorconfig");
+const sharedGitattributes = readText("lua/gitattributes");
+const sharedSettings = JSON.parse(sharedVscodeSettings);
+
+const LANGUAGE_SERVER_SETTINGS = {
+    "Lua.runtime.version": "Lua 5.4",
+    "Lua.runtime.builtin": { os: "disable" },
+    "Lua.diagnostics.globals": ["ui", "id", "Event", "Plugin", "PersistentDB", "config", "Player", "SkillType", "prettyui", "PluginShutdown"],
+    "Lua.diagnostics.unusedLocalExclude": ["_*"],
+    "Lua.format.enable": false,
+    "Lua.workspace.checkThirdParty": false,
+    "Lua.workspace.ignoreDir": ["node_modules"],
+};
 
 const packageWith = (version) => JSON.stringify({ devDependencies: { "@johnnymorganz/stylua-bin": version } });
 
@@ -25,26 +34,49 @@ const luacheckList = (name) => {
     return [...block[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
 };
 
+const editorconfigSection = (heading) => {
+    const section = new RegExp(`^${heading.replace(/[[\]{}*.]/g, "\\$&")}\\n((?:.+\\n)*)`, "m").exec(sharedEditorconfig);
+    assert.ok(section !== null, `lua/editorconfig has no ${heading} section`);
+    return section[1];
+};
+
 describe("the shared Lua configs", () => {
-    test("all three target Lua 5.4", () => {
+    test("Luacheck, StyLua and the language server all target Lua 5.4", () => {
         assert.match(sharedLuacheck, /^    std = "lua54",$/m);
-        assert.match(sharedStylua, /^syntax = "Lua54"$/m);
-        assert.equal(JSON.parse(sharedLuarc)["runtime.version"], "Lua 5.4");
+        assert.match(editorconfigSection("[{*.lua,.luacheckrc,.busted}]"), /^stylua_syntax = lua54$/m);
+        assert.equal(sharedSettings["Lua.runtime.version"], "Lua 5.4");
+    });
+
+    test("StyLua's settings are in the Lua section of .editorconfig, exactly, since StyLua ignores a key or value it doesn't know", () => {
+        assert.equal(
+            editorconfigSection("[{*.lua,.luacheckrc,.busted}]"),
+            [
+                "indent_style = space",
+                "indent_size = 4",
+                "max_line_length = 100",
+                "quote_type = double",
+                "call_parentheses = always",
+                "stylua_syntax = lua54",
+                "sort_requires = true",
+                "",
+            ].join("\n"),
+        );
+        assert.match(editorconfigSection("[*]"), /^end_of_line = lf$/m);
     });
 
     test("Luacheck and the language server know the same globals", () => {
-        assert.deepEqual(JSON.parse(sharedLuarc)["diagnostics.globals"], [...luacheckList("read_globals"), ...luacheckList("globals")]);
+        assert.deepEqual(sharedSettings["Lua.diagnostics.globals"], [...luacheckList("read_globals"), ...luacheckList("globals")]);
     });
 
     test("a library the client lacks is never a shared global too", () => {
         const missing = luacheckList("not_globals");
         assert.ok(missing.includes("os"));
-        assert.deepEqual(missing.filter((name) => JSON.parse(sharedLuarc)["diagnostics.globals"].includes(name)), []);
+        assert.deepEqual(missing.filter((name) => sharedSettings["Lua.diagnostics.globals"].includes(name)), []);
     });
 
     test("every library Luacheck flags as missing is disabled for the language server, and no other", () => {
         const disabled = Object.fromEntries(luacheckList("not_globals").map((name) => [name, "disable"]));
-        assert.deepEqual(JSON.parse(sharedLuarc)["runtime.builtin"], disabled);
+        assert.deepEqual(sharedSettings["Lua.runtime.builtin"], disabled);
     });
 
     test("Luacheck ignores an unused self, and an unused argument that starts with an underscore", () => {
@@ -52,7 +84,7 @@ describe("the shared Lua configs", () => {
     });
 
     test("the language server ignores unused names that start with an underscore too", () => {
-        assert.deepEqual(JSON.parse(sharedLuarc)["diagnostics.unusedLocalExclude"], ["_*"]);
+        assert.deepEqual(sharedSettings["Lua.diagnostics.unusedLocalExclude"], ["_*"]);
     });
 
     test("Luacheck shows the code of every warning", () => {
@@ -60,26 +92,21 @@ describe("the shared Lua configs", () => {
     });
 
     test("the language server leaves formatting to StyLua, and never asks about third party libraries", () => {
-        const settings = JSON.parse(sharedLuarc);
-        assert.equal(settings["format.enable"], false);
-        assert.equal(settings["workspace.checkThirdParty"], false);
-    });
-
-    test("the language server config names the schema editors check it against", () => {
-        assert.equal(JSON.parse(sharedLuarc).$schema, "https://raw.githubusercontent.com/sumneko/vscode-lua/master/setting/schema.json");
-    });
-
-    test("StyLua skips node_modules", () => {
-        assert.equal(sharedStyluaIgnore, "node_modules\n");
+        assert.equal(sharedSettings["Lua.format.enable"], false);
+        assert.equal(sharedSettings["Lua.workspace.checkThirdParty"], false);
     });
 
     test("this repository's own .editorconfig is the shared one", () => {
         assert.equal(readText(".editorconfig"), sharedEditorconfig);
     });
 
+    test("the shared .gitattributes keeps text files LF and treats PNGs as binary", () => {
+        assert.equal(sharedGitattributes, "* text=auto eol=lf\n*.png binary\n");
+    });
+
     test("every JSON file the package ships is written with 2 space indents", () => {
         const shipped = ["package.json", ...listFiles("lua").filter((path) => path.endsWith(".json"))];
-        assert.ok(shipped.length >= 4, shipped.join(", "));
+        assert.deepEqual(shipped, ["package.json", "lua/vscode-extensions.json", "lua/vscode-settings.json"]);
         for (const path of shipped) {
             assert.equal(readText(path), `${JSON.stringify(JSON.parse(readText(path)), null, 2)}\n`, path);
         }
@@ -91,23 +118,24 @@ describe("the shared Lua configs", () => {
         }
     });
 
-    test("the VS Code settings only make StyLua the Lua formatter and format Lua on save", () => {
-        assert.deepEqual(JSON.parse(sharedVscodeSettings), {
+    test("the VS Code settings make StyLua the Lua formatter and format on save, and hold every setting .luarc.json held, under Lua.", () => {
+        assert.deepEqual(sharedSettings, {
             "[lua]": {
                 "editor.defaultFormatter": "JohnnyMorganz.stylua",
                 "editor.formatOnSave": true,
             },
+            ...LANGUAGE_SERVER_SETTINGS,
         });
     });
 
     test("the VS Code extensions recommend the language server, StyLua and EditorConfig, formatter included", () => {
         const { recommendations } = JSON.parse(sharedVscodeExtensions);
         assert.deepEqual(recommendations, ["sumneko.lua", "JohnnyMorganz.stylua", "EditorConfig.EditorConfig"]);
-        assert.ok(recommendations.includes(JSON.parse(sharedVscodeSettings)["[lua]"]["editor.defaultFormatter"]));
+        assert.ok(recommendations.includes(sharedSettings["[lua]"]["editor.defaultFormatter"]));
     });
 
-    test("the package ships them", () => {
-        assert.ok(JSON.parse(readText("package.json")).files.includes("lua/"));
+    test("the package ships the shared hooks, the Lua configs and the scripts, and nothing else", () => {
+        assert.deepEqual(JSON.parse(readText("package.json")).files, ["lefthook/", "lua/", "scripts/"]);
     });
 });
 
@@ -127,33 +155,32 @@ describe("the arguments", () => {
     });
 });
 
-describe("the language server config", () => {
-    test("the extra globals follow the shared ones, each listed once, and nothing else changes", () => {
-        const shared = JSON.parse(sharedLuarc);
-        const globals = [...shared["diagnostics.globals"], "rsprite"];
-        assert.deepEqual(JSON.parse(luarcWith(sharedLuarc, ["rsprite", "ui", "rsprite"])), { ...shared, "diagnostics.globals": globals });
+describe("the VS Code settings", () => {
+    test("the extra globals follow the shared ones in Lua.diagnostics.globals, each listed once, and nothing else changes", () => {
+        const globals = [...sharedSettings["Lua.diagnostics.globals"], "rsprite"];
+        assert.deepEqual(JSON.parse(vscodeSettingsWith(sharedVscodeSettings, ["rsprite", "ui", "rsprite"], null)), {
+            ...sharedSettings,
+            "Lua.diagnostics.globals": globals,
+        });
     });
 
-    test("with no extra globals it is the shared file, byte for byte", () => {
-        assert.equal(luarcWith(sharedLuarc, []), sharedLuarc);
+    test("with no extra globals and no StyLua version they are the shared file, byte for byte", () => {
+        assert.equal(vscodeSettingsWith(sharedVscodeSettings, [], null), sharedVscodeSettings);
     });
-});
 
-describe("the StyLua version in the VS Code settings", () => {
-    test("it is the exact version in devDependencies, as a release tag outside the [lua] block", () => {
+    test("the StyLua version is the exact version in devDependencies, as a release tag outside the [lua] block", () => {
         assert.equal(styluaVersionIn(packageWith("2.5.2")), "2.5.2");
-        assert.deepEqual(JSON.parse(vscodeSettingsWith(sharedVscodeSettings, "2.5.2")), {
-            ...JSON.parse(sharedVscodeSettings),
+        assert.deepEqual(JSON.parse(vscodeSettingsWith(sharedVscodeSettings, [], "2.5.2")), {
+            ...sharedSettings,
             "stylua.targetReleaseVersion": "v2.5.2",
         });
     });
 
-    test("no package.json, no StyLua or no exact version gives none, and the settings stay as shared", () => {
+    test("no package.json, no StyLua or no exact version gives no StyLua version", () => {
         assert.equal(styluaVersionIn(null), null);
         for (const text of ["{}", JSON.stringify({ devDependencies: {} }), ...["^2.5.2", "~2.5.2", "2.5", "latest"].map(packageWith)]) {
             assert.equal(styluaVersionIn(text), null, text);
         }
-        assert.equal(vscodeSettingsWith(sharedVscodeSettings, null), sharedVscodeSettings);
     });
 
     test("a package.json that does not parse is refused", () => {
@@ -162,7 +189,8 @@ describe("the StyLua version in the VS Code settings", () => {
 });
 
 describe("run as a process", () => {
-    const WRITTEN_FILES = [".editorconfig", "stylua.toml", ".styluaignore", ".luarc.json", ".vscode/settings.json", ".vscode/extensions.json"];
+    const WRITTEN_FILES = [".editorconfig", ".gitattributes", ".vscode/settings.json", ".vscode/extensions.json"];
+    const REPLACED_FILES = ["stylua.toml", ".styluaignore", ".luarc.json"];
     const workRoot = mkdtempSync(join(tmpdir(), "sync-lua-config-"));
     after(() => rmSync(workRoot, { recursive: true, force: true }));
 
@@ -172,22 +200,20 @@ describe("run as a process", () => {
     const setStyluaVersion = (version) => writeFileSync(pathOf("package.json"), packageWith(version));
 
     beforeEach(() => {
-        for (const name of WRITTEN_FILES) {
+        for (const name of [...WRITTEN_FILES, ...REPLACED_FILES]) {
             rmSync(pathOf(name), { force: true });
         }
         rmSync(pathOf(".vscode"), { recursive: true, force: true });
         setStyluaVersion("2.5.2");
     });
 
-    test("it writes all six files, making the .vscode folder, and the check then passes", () => {
+    test("it writes all four files, making the .vscode folder, and the check then passes", () => {
         const written = run("--global", "rsprite");
         assert.equal(written.status, 0, written.stderr);
         assert.equal(written.stdout, WRITTEN_FILES.map((name) => `Wrote ${name}.\n`).join(""));
         assert.equal(readFileSync(pathOf(".editorconfig"), "utf8"), sharedEditorconfig);
-        assert.equal(readFileSync(pathOf(".styluaignore"), "utf8"), sharedStyluaIgnore);
-        assert.equal(readFileSync(pathOf("stylua.toml"), "utf8"), sharedStylua);
-        assert.equal(readFileSync(pathOf(".luarc.json"), "utf8"), luarcWith(sharedLuarc, ["rsprite"]));
-        assert.equal(readFileSync(pathOf(".vscode/settings.json"), "utf8"), vscodeSettingsWith(sharedVscodeSettings, "2.5.2"));
+        assert.equal(readFileSync(pathOf(".gitattributes"), "utf8"), sharedGitattributes);
+        assert.equal(readFileSync(pathOf(".vscode/settings.json"), "utf8"), vscodeSettingsWith(sharedVscodeSettings, ["rsprite"], "2.5.2"));
         assert.equal(readFileSync(pathOf(".vscode/extensions.json"), "utf8"), sharedVscodeExtensions);
         assert.equal(run("--global", "rsprite", "--check").status, 0);
     });
@@ -201,23 +227,12 @@ describe("run as a process", () => {
         }
     });
 
-    test("the check names only the file that drifted, and a sync puts it back", () => {
-        run();
-        writeFileSync(pathOf("stylua.toml"), sharedStylua.replace("column_width = 100", "column_width = 120"));
-        const checked = run("--check");
-        assert.equal(checked.status, 1);
-        assert.match(checked.stderr, /^ {2}stylua\.toml$/m);
-        assert.doesNotMatch(checked.stderr, /luarc/);
-        assert.equal(run().stdout, "Wrote stylua.toml.\n");
-        assert.equal(run("--check").status, 0);
-    });
-
     test("the check fails when the extra globals differ", () => {
         run("--global", "rsprite");
         assert.equal(run("--check").status, 1);
     });
 
-    for (const name of [".styluaignore", ".editorconfig"]) {
+    for (const name of [".gitattributes", ".editorconfig"]) {
         test(`the check names ${name} alone when it is missing or changed, and a sync puts it back`, () => {
             run();
             const shared = readFileSync(pathOf(name), "utf8");
@@ -231,6 +246,34 @@ describe("run as a process", () => {
             }
         });
     }
+
+    for (const name of REPLACED_FILES) {
+        test(`the check fails naming a leftover ${name} and deletes nothing, and a plain run deletes it and says so`, () => {
+            run();
+            writeFileSync(pathOf(name), "left over\n");
+            const checked = run("--check");
+            assert.equal(checked.status, 1);
+            assert.ok(checked.stderr.includes(`These files are no longer shared, and override the shared settings while they exist:\n  ${name}\nRun `), checked.stderr);
+            assert.doesNotMatch(checked.stderr, /do not match/);
+            assert.ok(existsSync(pathOf(name)));
+            assert.equal(run().stdout, `Deleted ${name}, which the shared settings replace.\n`);
+            assert.ok(!existsSync(pathOf(name)));
+            assert.equal(run("--check").status, 0);
+        });
+    }
+
+    test("a first sync over the old files writes the new ones and deletes all three", () => {
+        for (const name of REPLACED_FILES) {
+            writeFileSync(pathOf(name), "left over\n");
+        }
+        const written = run();
+        assert.equal(written.status, 0, written.stderr);
+        assert.equal(
+            written.stdout,
+            [...WRITTEN_FILES.map((name) => `Wrote ${name}.\n`), ...REPLACED_FILES.map((name) => `Deleted ${name}, which the shared settings replace.\n`)].join(""),
+        );
+        assert.equal(run("--check").status, 0);
+    });
 
     test("the check names the VS Code settings when the StyLua version in package.json moves, and a sync follows it", () => {
         run();
@@ -262,7 +305,7 @@ describe("run as a process", () => {
         const checked = run("--check");
         assert.equal(checked.status, 1);
         assert.match(checked.stderr, /^ {2}\.vscode\/settings\.json$/m);
-        assert.doesNotMatch(checked.stderr, /stylua\.toml|luarc|extensions/);
+        assert.doesNotMatch(checked.stderr, /gitattributes|editorconfig|extensions/);
         assert.equal(run().stdout, "Wrote .vscode/settings.json.\n");
         assert.equal(run("--check").status, 0);
     });
@@ -273,7 +316,7 @@ describe("run as a process", () => {
         const checked = run("--check");
         assert.equal(checked.status, 1);
         assert.match(checked.stderr, /^ {2}\.vscode\/extensions\.json$/m);
-        assert.doesNotMatch(checked.stderr, /stylua\.toml|luarc|settings/);
+        assert.doesNotMatch(checked.stderr, /gitattributes|editorconfig|settings/);
         assert.equal(run().stdout, "Wrote .vscode/extensions.json.\n");
         assert.equal(run("--check").status, 0);
     });

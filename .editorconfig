@@ -9,6 +9,11 @@ trim_trailing_whitespace = true
 [{*.lua,.luacheckrc,.busted}]
 indent_style = space
 indent_size = 4
+max_line_length = 100
+quote_type = double
+call_parentheses = always
+stylua_syntax = lua54
+sort_requires = true
 
 [*.{mjs,js}]
 indent_style = space

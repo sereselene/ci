@@ -94,6 +94,14 @@ describe("the StyLua section", () => {
         assert.match(section, /Run `npx stylua --config-path stylua\.toml plugins tests` to fix every file StyLua checks\./);
     });
 
+    test("when StyLua found .editorconfig itself, or nothing at all, the fix command needs no config flag", () => {
+        for (const [config, named] of [[".editorconfig", "`.editorconfig`"], ["", "its defaults"]]) {
+            assert.equal(styluaSection(tool({ config }))[2], `StyLua checked \`.\` with ${named}.`);
+            const section = styluaSection(tool({ outcome: "failure", output: STYLUA_FAILURE, config })).join("\n");
+            assert.match(section, /Run `npx stylua plugins\/core\/init\.lua tests\/sample_selftest\.lua` to fix just these files\./, config);
+        }
+    });
+
     test("a long diff is cut, and the cut is said", () => {
         const output = ["Diff in big.lua:", ...Array.from({ length: DIFF_LINE_LIMIT + 50 }, (_, index) => `+line ${index}`)].join("\n");
         const section = styluaSection(tool({ outcome: "failure", output })).join("\n");

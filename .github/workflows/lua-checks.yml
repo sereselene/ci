@@ -20,13 +20,13 @@ on:
         type: string
         default: .
       stylua-config:
-        description: The StyLua config file.
+        description: The StyLua config file. Empty lets StyLua find stylua.toml, or else .editorconfig, itself.
         type: string
-        default: stylua.toml
+        default: ""
       luacheck-config:
-        description: The Luacheck config file.
+        description: The Luacheck config file. Empty uses the calling repository's .luacheckrc when it has one, and the shared lua/luacheck.lua otherwise.
         type: string
-        default: .luacheckrc
+        default: ""
       stylua-version:
         description: An exact StyLua version to install. Empty uses the exact @johnnymorganz/stylua-bin version in the calling repository's package.json, installed with npm ci.
         type: string
@@ -36,9 +36,9 @@ on:
         type: string
         default: "1.2.0"
       node-version-file:
-        description: The calling repository's Node version file.
+        description: The calling repository's Node version file. Empty uses .nvmrc when there is one, and package.json otherwise.
         type: string
-        default: .nvmrc
+        default: ""
       comment:
         description: Comment the summary on the pull request, updating the same comment on each run.
         type: boolean
@@ -135,8 +135,20 @@ jobs:
             echo "::error::stylua-paths names nothing to check."
             exit 2
           fi
+          config="$STYLUA_CONFIG"
+          config_arguments=()
+          if [ -n "$config" ]; then
+            config_arguments=(--config-path "$config")
+          else
+            for name in stylua.toml .stylua.toml .editorconfig; do
+              if [ -z "$config" ] && [ -e "$name" ]; then
+                config="$name"
+              fi
+            done
+          fi
+          echo "config=$config" >> "$GITHUB_OUTPUT"
           status=0
-          "$STYLUA" --config-path "$STYLUA_CONFIG" --check -- "${paths[@]}" > "$RUNNER_TEMP/stylua-output.txt" 2>&1 || status=$?
+          "$STYLUA" "${config_arguments[@]}" --check -- "${paths[@]}" > "$RUNNER_TEMP/stylua-output.txt" 2>&1 || status=$?
           cat "$RUNNER_TEMP/stylua-output.txt"
           exit "$status"
 
@@ -162,8 +174,16 @@ jobs:
                 ;;
             esac
           done
+          config="$LUACHECK_CONFIG"
+          if [ -z "$config" ]; then
+            config=../ci/lua/luacheck.lua
+            if [ -e .luacheckrc ]; then
+              config=.luacheckrc
+            fi
+          fi
+          echo "config=$config" >> "$GITHUB_OUTPUT"
           status=0
-          luacheck --no-color --config "$LUACHECK_CONFIG" "${paths[@]}" > "$RUNNER_TEMP/luacheck-output.txt" 2>&1 || status=$?
+          luacheck --no-color --config "$config" "${paths[@]}" > "$RUNNER_TEMP/luacheck-output.txt" 2>&1 || status=$?
           cat "$RUNNER_TEMP/luacheck-output.txt"
           exit "$status"
 
@@ -172,11 +192,11 @@ jobs:
         env:
           STYLUA_ENABLED: ${{ inputs.stylua }}
           STYLUA_OUTCOME: ${{ steps.stylua.outcome }}
-          STYLUA_CONFIG: ${{ inputs.stylua-config }}
+          STYLUA_CONFIG: ${{ steps.stylua.outputs.config }}
           STYLUA_PATHS: ${{ inputs.stylua-paths }}
           LUACHECK_ENABLED: ${{ inputs.luacheck }}
           LUACHECK_OUTCOME: ${{ steps.luacheck.outcome }}
-          LUACHECK_CONFIG: ${{ inputs.luacheck-config }}
+          LUACHECK_CONFIG: ${{ steps.luacheck.outputs.config }}
           LUACHECK_PATHS: ${{ inputs.luacheck-paths }}
         run: |
           export STYLUA_OUTPUT="$RUNNER_TEMP/stylua-output.txt"

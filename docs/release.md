@@ -32,7 +32,7 @@ To release when a version bump merges instead of on a tag push, call this after 
 | `draft` | boolean | `true` | Create the release as a draft |
 | `prerelease-when` | string | empty | Version patterns, separated by spaces, that mark a prerelease, such as `0.*` |
 | `full-history` | boolean | `false` | Fetch your whole history and every tag before the commands run |
-| `node-version-file` | string | `.nvmrc` | Your Node version file |
+| `node-version-file` | string | empty | Your Node version file. Empty uses `.nvmrc` if you have one, and `package.json` otherwise. |
 | `install` | boolean | `true` | Install the npm dependencies with `npm ci` first |
 
 ## Outputs

@@ -3,9 +3,9 @@ description: Sets up Node from a version file and, when asked, installs the npm 
 
 inputs:
   node-version-file:
-    description: The file naming the Node version, relative to working-directory.
+    description: The file naming the Node version, relative to working-directory. Empty uses .nvmrc when there is one, and package.json otherwise.
     required: false
-    default: .nvmrc
+    default: ""
   working-directory:
     description: The folder holding the version file, package.json and package-lock.json, relative to the workspace.
     required: false
@@ -38,10 +38,27 @@ runs:
           esac
         done
 
+    - name: Choose the Node version file
+      id: version-file
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        NODE_VERSION_FILE: ${{ inputs.node-version-file }}
+      run: |
+        file="$NODE_VERSION_FILE"
+        if [ -z "$file" ]; then
+          file=package.json
+          if [ -e .nvmrc ]; then
+            file=.nvmrc
+          fi
+        fi
+        echo "Node's version comes from $file."
+        echo "file=$file" >> "$GITHUB_OUTPUT"
+
     - name: Set up Node
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
       with:
-        node-version-file: ${{ inputs.working-directory }}/${{ inputs.node-version-file }}
+        node-version-file: ${{ inputs.working-directory }}/${{ steps.version-file.outputs.file }}
         cache: ${{ inputs.cache == 'true' && 'npm' || '' }}
         cache-dependency-path: ${{ inputs.cache == 'true' && format('{0}/package-lock.json', inputs.working-directory) || '' }}
         package-manager-cache: false

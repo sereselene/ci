@@ -17,7 +17,7 @@ It doesn't build or publish anything itself. Your next job calls [`release.yml`]
 | Input | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `version-file` | string | `package.json` | The JSON file whose `version` is released, such as `plugins/example/plugin.json` |
-| `node-version-file` | string | `.nvmrc` | Your Node version file |
+| `node-version-file` | string | empty | Your Node version file. Empty uses `.nvmrc` if you have one, and `package.json` otherwise. |
 
 ## Outputs
 

@@ -238,6 +238,92 @@ describe("how values reach the shell", () => {
     });
 });
 
+describe("defaults that follow what the calling repository has", () => {
+    const NODE_VERSION_FILE_USERS = [
+        ".github/workflows/generated-check.yml",
+        ".github/workflows/lua-checks.yml",
+        ".github/workflows/release-on-merge.yml",
+        ".github/workflows/release.yml",
+        ".github/workflows/tests.yml",
+    ];
+    const defaultOf = (path, input) => new RegExp(`^ +${input}:\\n(?: +(?:description|type|required): .*\\n)* +default: (.*)$`, "m").exec(readText(path))?.[1];
+    const luaChecks = readText(".github/workflows/lua-checks.yml");
+
+    test("every node-version-file defaults to empty, and each large component passes it on to setup-node", () => {
+        assert.equal(defaultOf("actions/setup-node/action.yml", "node-version-file"), '""');
+        for (const path of NODE_VERSION_FILE_USERS) {
+            assert.equal(defaultOf(path, "node-version-file"), '""', path);
+            assert.match(readText(path), /\n {10}node-version-file: \$\{\{ inputs\.node-version-file \}\}\n/, path);
+        }
+    });
+
+    test("setup-node uses .nvmrc when the caller has one, and package.json otherwise, unless a file is named", () => {
+        const text = readText("actions/setup-node/action.yml");
+        assert.ok(
+            text.includes(
+                [
+                    '        file="$NODE_VERSION_FILE"',
+                    '        if [ -z "$file" ]; then',
+                    "          file=package.json",
+                    "          if [ -e .nvmrc ]; then",
+                    "            file=.nvmrc",
+                    "          fi",
+                    "        fi",
+                ].join("\n"),
+            ),
+        );
+        assert.match(text, /\n {8}node-version-file: \$\{\{ inputs\.working-directory \}\}\/\$\{\{ steps\.version-file\.outputs\.file \}\}\n/);
+    });
+
+    test("StyLua gets a config flag only when one is named, and otherwise finds stylua.toml or .editorconfig itself", () => {
+        assert.equal(defaultOf(".github/workflows/lua-checks.yml", "stylua-config"), '""');
+        assert.ok(
+            luaChecks.includes(
+                [
+                    '          config="$STYLUA_CONFIG"',
+                    "          config_arguments=()",
+                    '          if [ -n "$config" ]; then',
+                    '            config_arguments=(--config-path "$config")',
+                    "          else",
+                    "            for name in stylua.toml .stylua.toml .editorconfig; do",
+                    '              if [ -z "$config" ] && [ -e "$name" ]; then',
+                    '                config="$name"',
+                    "              fi",
+                    "            done",
+                    "          fi",
+                ].join("\n"),
+            ),
+        );
+        assert.match(luaChecks, /\n {10}"\$STYLUA" "\$\{config_arguments\[@\]\}" --check -- /);
+    });
+
+    test("Luacheck uses the caller's .luacheckrc when it has one, and the shared config from the ci checkout otherwise", () => {
+        assert.equal(defaultOf(".github/workflows/lua-checks.yml", "luacheck-config"), '""');
+        assert.ok(
+            luaChecks.includes(
+                [
+                    '          config="$LUACHECK_CONFIG"',
+                    '          if [ -z "$config" ]; then',
+                    "            config=../ci/lua/luacheck.lua",
+                    "            if [ -e .luacheckrc ]; then",
+                    "              config=.luacheckrc",
+                    "            fi",
+                    "          fi",
+                ].join("\n"),
+            ),
+        );
+        assert.match(luaChecks, /\n {10}luacheck --no-color --config "\$config" /);
+        assert.ok(readText("lua/luacheck.lua").length > 0);
+    });
+
+    test("the summary names the config each tool actually used", () => {
+        assert.equal(luaChecks.split('\n          echo "config=$config" >> "$GITHUB_OUTPUT"\n').length, 3);
+        for (const tool of ["stylua", "luacheck"]) {
+            assert.match(luaChecks, new RegExp(`\\n {10}${tool.toUpperCase()}_CONFIG: \\$\\{\\{ steps\\.${tool}\\.outputs\\.config \\}\\}\\n`), tool);
+        }
+    });
+});
+
 describe("actionlint's configuration", () => {
     test("it ignores only the two job context properties actionlint 1.7.12 does not know yet", () => {
         assert.equal(
